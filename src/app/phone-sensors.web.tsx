@@ -11,11 +11,20 @@ import { analyzeScg, type ScgReport } from '@/services/sensors/scgAnalysis';
 import { analyzeMotionSpectrum, type SpectralReport } from '@/services/sensors/motionSpectrum';
 import { analyzeMotion, type MotionPoint, type MotionReport } from '@/services/sensors/motionAnalysis';
 import { serializeCompactMeasurement } from '@/services/sensors/measurementExport';
+import { CAPTURE_DURATION_MS, CAPTURE_DURATION_SECONDS, MIN_CAPTURE_SECONDS, isCaptureComplete } from '@/services/sensors/captureProtocol';
+import { createScreenWakeLock, type ScreenWakeStatus } from '@/services/sensors/screenWakeLock';
 
 type PermissionMotionEvent = typeof DeviceMotionEvent & { requestPermission?: () => Promise<'granted' | 'denied'> };
-const DURATION_MS = 30000;
 const REQUESTED_SENSOR_HZ = 200;
 const HISTORY_KEY = 'scanit-personal-signal-history-v1';
+const WAKE_MESSAGES: Record<ScreenWakeStatus, string> = {
+  inactive: '',
+  requesting: 'Aktiverar vaken skärm…',
+  active: 'Vaken skärm är aktiverad under mätningen.',
+  unsupported: 'Automatisk vakenhållning saknas här. Öppna i Safari och välj vid behov ett autolås längre än en minut i telefonens inställningar.',
+  unavailable: 'Skärmen kunde inte hållas vaken. Prova utan strömsparläge eller välj ett autolås längre än en minut i telefonens inställningar.',
+  hidden: 'Sidan är inte synlig. Skärmen kan inte hållas vaken.',
+};
 type MultiCapture = {origin:number;gyro:MotionPoint[]};
 const emptyMulti=():MultiCapture=>({origin:0,gyro:[]});
 function summarizeChannel(p:MotionPoint[], low:number, high:number){
@@ -93,14 +102,15 @@ function crossAnalyze(acc:MotionPoint[],gyro:MotionPoint[],scg:ScgReport|null){
 }
 
 type Posture = 'supine' | 'reclined45';
-type PersonalEntry = {timestamp: string; mode: 'sternum' | 'table'; rms: number; scg: ScgReport | null; referenceBpm: number | null; note: string; posture?: Posture; durationSeconds?: number};
+type PersonalEntry = {timestamp: string; mode: 'sternum' | 'table'; rms: number; scg: ScgReport | null; referenceBpm: number | null; note: string; posture?: Posture; durationSeconds?: number; requestedDurationSeconds?: number; interrupted?: boolean};
 
 export default function BrowserSensorLab() {
   const [status, setStatus] = useState('Redo för mätning');
   const [report, setReport] = useState<MotionReport | null>(null);
   const [running, setRunning] = useState(false);
+  const [preparing, setPreparing] = useState(false);
   const [countdown, setCountdown] = useState<number | null>(null);
-  const [wakeStatus, setWakeStatus] = useState('');
+  const [wakeStatus, setWakeStatus] = useState<ScreenWakeStatus>('inactive');
   const [sensorSource, setSensorSource] = useState('DeviceMotion');
   const [elapsed, setElapsed] = useState(0);
   const [captured, setCaptured] = useState<MotionPoint[]>([]);
@@ -109,6 +119,7 @@ export default function BrowserSensorLab() {
   const [posture, setPosture] = useState<Posture>('reclined45');
   const [measurementPosture, setMeasurementPosture] = useState<Posture>('reclined45');
   const [captureSeconds, setCaptureSeconds] = useState(0);
+  const [captureInterrupted, setCaptureInterrupted] = useState(false);
   const [scg, setScg] = useState<ScgReport | null>(null);
   const [reference, setReference] = useState('');
   const [note, setNote] = useState('');
@@ -129,11 +140,49 @@ export default function BrowserSensorLab() {
   const cleanup = useRef<(() => void) | null>(null);
   const active = useRef(false);
   const stopRef = useRef<() => void>(() => {});
-  const wakeLock = useRef<{release: () => Promise<void>} | null>(null);
+  const wakeLock = useRef<ReturnType<typeof createScreenWakeLock> | null>(null);
   const starting = useRef(false);
-  const releaseWake = () => {const lock=wakeLock.current;wakeLock.current=null;if(lock)void lock.release().catch(()=>{});};
+  const mounted = useRef(false);
+  const startGeneration = useRef(0);
+  const interrupted = useRef(false);
+  const cancelCountdown = useRef<(() => void) | null>(null);
+  const interruptRef = useRef<() => void>(() => {});
 
-  useEffect(() => () => { active.current = false; cleanup.current?.();releaseWake(); }, []);
+  useEffect(() => {
+    mounted.current = true;
+    const wakeApi = navigator.wakeLock;
+    const controller = createScreenWakeLock({
+      request: wakeApi?.request ? () => wakeApi.request('screen') : null,
+      isVisible: () => document.visibilityState === 'visible',
+      onStatus: setWakeStatus,
+    });
+    wakeLock.current = controller;
+    const onVisibility = () => {
+      if (document.visibilityState !== 'visible') interruptRef.current();
+      void controller.refresh();
+    };
+    const onReturn = () => { void controller.refresh(); };
+    const onLeave = () => interruptRef.current();
+    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('focus', onReturn);
+    window.addEventListener('pageshow', onReturn);
+    window.addEventListener('pagehide', onLeave);
+    return () => {
+      mounted.current = false;
+      startGeneration.current++;
+      active.current = false;
+      starting.current = false;
+      cancelCountdown.current?.();
+      cleanup.current?.();
+      cleanup.current = null;
+      controller.dispose();
+      if (wakeLock.current === controller) wakeLock.current = null;
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('focus', onReturn);
+      window.removeEventListener('pageshow', onReturn);
+      window.removeEventListener('pagehide', onLeave);
+    };
+  }, []);
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem(HISTORY_KEY);
@@ -164,7 +213,8 @@ export default function BrowserSensorLab() {
     
     setMultiResult({...multi.current,gyro:[...multi.current.gyro]});
     setRunning(false);
-    releaseWake();
+    wakeLock.current?.stop();
+    setCaptureInterrupted(interrupted.current);
     const result = analyzeMotion(readings.current);
     const spectralResult = analyzeMotionSpectrum(readings.current);
     const scgResult = measurementMode.current === 'sternum' ? analyzeScg(readings.current) : null;
@@ -172,7 +222,7 @@ export default function BrowserSensorLab() {
     setMeasurementInfo(info);
     if (result) {
       const validRef = reference.trim() && Number(reference)>=35 && Number(reference)<=220 ? Number(reference) : null;
-      setHistory(previous => [...previous, {timestamp: info.timestamp, mode: measurementMode.current, rms: result.variationRms, scg: scgResult, referenceBpm: validRef, note: info.note, posture: postureRef.current, durationSeconds: result.durationSeconds}].slice(-100));
+      setHistory(previous => [...previous, {timestamp: info.timestamp, mode: measurementMode.current, rms: result.variationRms, scg: scgResult, referenceBpm: validRef, note: info.note, posture: postureRef.current, durationSeconds: result.durationSeconds, requestedDurationSeconds: CAPTURE_DURATION_SECONDS, interrupted: interrupted.current}].slice(-100));
       setControls(previous => ({...previous, [measurementMode.current]: {motion: result, spectrum: spectralResult}}));
       setRepeats(previous => ({...previous, [measurementMode.current]: [...previous[measurementMode.current], {rms: result.variationRms, scg: scgResult}].slice(-5)}));
     }
@@ -184,13 +234,53 @@ export default function BrowserSensorLab() {
     setScg(scgResult);
     setCrossResult(crossAnalyze(readings.current,multi.current.gyro,scgResult));
     setMeasuredReference(reference.trim() && Number(reference)>=35 && Number(reference)<=220 ? Number(reference) : null);
-    setStatus(result ? result.durationSeconds < 29 ? 'Ofullständig registrering: mindre än 29 sekunder sensordata. Gör om mätningen.' : 'Mätning genomförd' : 'För få mätpunkter – prova igen');
+    setStatus(interrupted.current
+      ? 'Mätningen avbröts när sidan lämnades eller skärmen låstes. Gör en ny mätning med Safari synligt.'
+      : result ? !isCaptureComplete(result.durationSeconds)
+        ? `Ofullständig registrering: mindre än ${MIN_CAPTURE_SECONDS} sekunder sensordata. Gör om hela mätningen på ${CAPTURE_DURATION_SECONDS} sekunder.`
+        : 'Mätning genomförd'
+      : 'För få mätpunkter – prova igen');
   };
   stopRef.current = stop;
 
+  const cancelPreparation = (wasInterrupted = false) => {
+    if (!starting.current) return;
+    startGeneration.current++;
+    starting.current = false;
+    cancelCountdown.current?.();
+    wakeLock.current?.stop();
+    setPreparing(false);
+    setCountdown(null);
+    setStatus(wasInterrupted
+      ? 'Starten avbröts när sidan lämnades. Starta igen med Safari synligt.'
+      : 'Starten avbruten. Redo för en ny mätning.');
+  };
+  interruptRef.current = () => {
+    if (active.current) {
+      interrupted.current = true;
+      stopRef.current();
+    } else cancelPreparation(true);
+  };
+
+  const waitCountdown = () => new Promise<void>(resolve => {
+    const finish = () => {
+      window.clearTimeout(timer);
+      if (cancelCountdown.current === finish) cancelCountdown.current = null;
+      resolve();
+    };
+    const timer = window.setTimeout(finish, 1000);
+    cancelCountdown.current = finish;
+  });
+
   const start = async () => {
-    if (active.current || starting.current) return;
+    if (!mounted.current || active.current || starting.current) return;
     starting.current=true;
+    const generation = ++startGeneration.current;
+    const isCurrentStart = () => mounted.current && startGeneration.current === generation && starting.current;
+    setPreparing(true);
+    setStatus('Förbereder mätning…');
+    interrupted.current = false;
+    setCaptureInterrupted(false);
     setReport(null);
     setCaptured([]);
     setSpectrum(null);
@@ -207,25 +297,34 @@ export default function BrowserSensorLab() {
     try {
       if (!('DeviceMotionEvent' in window) && !('Accelerometer' in window)) throw new Error('Rörelsesensor saknas i den här webbläsaren.');
       const motion = ('DeviceMotionEvent' in window ? DeviceMotionEvent : null) as PermissionMotionEvent | null;
+      // Start both browser requests in the original button gesture. Awaiting the
+      // motion prompt first can lose the activation needed by Safari's wake API.
+      const wakeRequest = wakeLock.current?.start();
       if (motion && typeof motion.requestPermission === 'function') {
         const permission = await motion.requestPermission();
+        if (!isCurrentStart()) return;
         if (permission !== 'granted') throw new Error('Rörelsebehörighet nekades. Tillåt åtkomst i Safari.');
       }
-      try {
-        const wakeApi = navigator as Navigator & {wakeLock?: {request: (type:'screen') => Promise<{release:()=>Promise<void>}>}};
-        if(wakeApi.wakeLock) {wakeLock.current=await wakeApi.wakeLock.request('screen');setWakeStatus('Skärmen hålls aktiv under mätningen.');}
-        else setWakeStatus('Webbläsaren stöder inte skärmlås. Håll skärmen aktiv.');
-      } catch {setWakeStatus('Kunde inte förhindra skärmlås. Håll Safari öppet.');}
+      await wakeRequest;
+      if (!isCurrentStart()) return;
+      if (document.visibilityState !== 'visible') throw new Error('Öppna Safari på skärmen och starta mätningen igen.');
       setCountdown(2);
       setStatus('Mätningen startar om 2 sekunder. Lägg telefonen stilla.');
-      await new Promise<void>(resolve=>window.setTimeout(resolve,1000));
+      await waitCountdown();
+      if (!isCurrentStart()) return;
       setCountdown(1);
-      await new Promise<void>(resolve=>window.setTimeout(resolve,1000));
+      await waitCountdown();
+      if (!isCurrentStart()) return;
+      if (document.visibilityState !== 'visible') {
+        cancelPreparation(true);
+        return;
+      }
       setCountdown(null);
       const startTime = performance.now();
       multi.current.origin=startTime;
       active.current = true;
       starting.current=false;
+      setPreparing(false);
       const listener = (event: DeviceMotionEvent) => {
         if(!active.current)return;
         const t=performance.now(),g=event.rotationRate;
@@ -264,8 +363,8 @@ export default function BrowserSensorLab() {
         if(!motion)throw new Error('Ingen tillgänglig rörelsesensor kunde startas.');
         setSensorSource('DeviceMotion (webbläsarens maximala leveransfrekvens)');
       }
-      const interval = window.setInterval(() => setElapsed(Math.min(30, Math.floor((performance.now() - startTime) / 1000))), 250);
-      const timeout = window.setTimeout(() => stopRef.current(), DURATION_MS);
+      const interval = window.setInterval(() => setElapsed(Math.min(CAPTURE_DURATION_SECONDS, Math.floor((performance.now() - startTime) / 1000))), 250);
+      const timeout = window.setTimeout(() => stopRef.current(), CAPTURE_DURATION_MS);
       cleanup.current = () => {
         window.removeEventListener('devicemotion', listener);
         try{fastSensor?.stop();}catch{}
@@ -275,10 +374,15 @@ export default function BrowserSensorLab() {
       setRunning(true);
       setStatus('Samlar verkliga rörelsedata…');
     } catch (e) {
+      if (!mounted.current || startGeneration.current !== generation) return;
       active.current=false;cleanup.current?.();
+      cleanup.current=null;
       starting.current=false;
+      cancelCountdown.current?.();
+      setPreparing(false);
+      setRunning(false);
       setCountdown(null);
-      releaseWake();
+      wakeLock.current?.stop();
       setStatus(e instanceof Error ? e.message : 'Kunde inte läsa rörelsesensorn');
     }
   };
@@ -294,7 +398,7 @@ export default function BrowserSensorLab() {
       sensorSource,
       requestedSensorHz: sensorSource.startsWith('Accelerometer API') ? REQUESTED_SENSOR_HZ : null,
       exploratorySpectrum: spectrum,
-      protocol: {mode: measurementMode.current, position: measurementMode.current === 'sternum' ? (measurementPosture === 'reclined45' ? 'Reclined approximately 45 degrees, iPhone on sternum' : 'Supine, iPhone on sternum') : 'Phone resting on a stable table', referenceBpm: measuredReference, capturedDurationSeconds: captureSeconds, completeCapture: captureSeconds >= 29},
+      protocol: {mode: measurementMode.current, position: measurementMode.current === 'sternum' ? (measurementPosture === 'reclined45' ? 'Reclined approximately 45 degrees, iPhone on sternum' : 'Supine, iPhone on sternum') : 'Phone resting on a stable table', referenceBpm: measuredReference, requestedDurationSeconds: CAPTURE_DURATION_SECONDS, capturedDurationSeconds: captureSeconds, interrupted: captureInterrupted, completeCapture: isCaptureComplete(captureSeconds, captureInterrupted)},
       exploratoryScg: scg,
       multimodal: multiResult ? {
         clock:'performance.now relative to common session origin; delivery timestamps, not hardware synchronization',
@@ -358,27 +462,29 @@ export default function BrowserSensorLab() {
       <Card>
         <Text style={styles.heading}>SCG · GCG · RESP</Text>
         <Text style={styles.body}>Välj mätprotokoll. För jämförelse: mät först på bröstbenet, sedan med samma telefon på ett stabilt bord.</Text>
-        <AppButton label={mode === 'sternum' ? 'Bröstben · ryggläge (valt)' : 'Välj bröstben · ryggläge'} secondary onPress={() => {if (!running) setMode('sternum');}} />
-        <AppButton label={mode === 'table' ? 'Bord · kontrollmätning (valt)' : 'Välj bord · kontrollmätning'} secondary onPress={() => {if (!running) setMode('table');}} />
+        <AppButton label={mode === 'sternum' ? 'Bröstben · ryggläge (valt)' : 'Välj bröstben · ryggläge'} secondary disabled={running || preparing} onPress={() => setMode('sternum')} />
+        <AppButton label={mode === 'table' ? 'Bord · kontrollmätning (valt)' : 'Välj bord · kontrollmätning'} secondary disabled={running || preparing} onPress={() => setMode('table')} />
         <Text style={styles.heading}>Kroppsställning</Text>
-        <AppButton label={posture === 'reclined45' ? 'Halvsittande cirka 45° (valt)' : 'Välj halvsittande cirka 45°'} secondary onPress={() => {if (!running && countdown === null) setPosture('reclined45');}} />
-        <AppButton label={posture === 'supine' ? 'Liggande på rygg (valt)' : 'Välj liggande på rygg'} secondary onPress={() => {if (!running && countdown === null) setPosture('supine');}} />
+        <AppButton label={posture === 'reclined45' ? 'Halvsittande cirka 45° (valt)' : 'Välj halvsittande cirka 45°'} secondary disabled={running || preparing} onPress={() => setPosture('reclined45')} />
+        <AppButton label={posture === 'supine' ? 'Liggande på rygg (valt)' : 'Välj liggande på rygg'} secondary disabled={running || preparing} onPress={() => setPosture('supine')} />
         <Text style={styles.body}>Personligt protokoll: ligg på rygg i samma position, använd samma telefon och orientering, och låt den vila mot samma punkt på bröstbenet. Gör tre bröstmätningar i följd och en bordskontroll. Flytta inte telefonen under en mätning.</Text>
         <TextInput value={note} onChangeText={setNote} placeholder="Anteckning, t.ex. placering eller rörelse (valfritt)" style={styles.input} />
         <Text style={styles.body}>Om du har en separat pulsmätare, ange dess värde före start. Referensen sparas tillsammans med mätningen.</Text>
         <TextInput value={reference} onChangeText={setReference} keyboardType="numeric" placeholder="Referenspuls, slag/min (valfritt)" style={styles.input} />
-        <Text style={styles.body}>Placera telefonen stilla mot bröstkorgen eller på ett stabilt underlag. Undvik att hålla den i handen. Mät i 30 sekunder med skärmen aktiv.</Text>
+        <Text style={styles.body}>Placera telefonen stilla mot bröstkorgen eller på ett stabilt underlag. Undvik att hålla den i handen. Mätningen pågår i {CAPTURE_DURATION_SECONDS} sekunder. Appen aktiverar vaken skärm vid start. Låt Safari vara synligt under hela mätningen.</Text>
         <Text style={styles.status}>{status}</Text>
         {countdown !== null ? <Text style={styles.timer}>Start om {countdown}…</Text> : null}
-        {running ? <Text style={styles.timer}>{elapsed} / 30 sekunder</Text> : null}
-        {wakeStatus ? <Text style={styles.caption}>{wakeStatus}</Text> : null}
-        {running ? <AppButton label="Avsluta mätning" secondary onPress={stop} /> : countdown !== null ? <Text style={styles.body}>Vänta tills nedräkningen är klar.</Text> : <AppButton label="Starta verklig mätning" onPress={start} />}
+        {running ? <Text style={styles.timer}>{elapsed} / {CAPTURE_DURATION_SECONDS} sekunder</Text> : null}
+        {wakeStatus !== 'inactive' ? <Text style={styles.caption} accessibilityLiveRegion="polite">{WAKE_MESSAGES[wakeStatus]}</Text> : null}
+        {(running || preparing) && wakeStatus === 'unavailable' ? <AppButton label="Försök aktivera vaken skärm igen" secondary onPress={() => { void wakeLock.current?.refresh(); }} /> : null}
+        {running ? <AppButton label="Avsluta mätning" secondary onPress={stop} /> : preparing ? <AppButton label="Avbryt förberedelsen" secondary onPress={() => cancelPreparation()} /> : <AppButton label="Starta verklig mätning" onPress={start} />}
       </Card>
 
       {report ? <Card>
         <Text style={styles.heading}>Resultat att dela</Text>
         <Text style={styles.resultTitle}>{report.qualityText}</Text>
         <Text style={styles.body}>{report.durationSeconds.toFixed(1)} sekunder · {report.count} prover · {report.samplingHz.toFixed(1)} Hz</Text>
+        {!isCaptureComplete(captureSeconds, captureInterrupted) ? <Text style={styles.status}>{captureInterrupted ? 'Avbruten mätning. Sidan måste vara synlig hela tiden.' : `Ofullständig mätning. Gör en ny registrering på ${CAPTURE_DURATION_SECONDS} sekunder.`}</Text> : null}
         <Text style={styles.body}>Kopiera en kort sammanfattning av den senaste mätningen: signalkvalitet och analys av SCG, GCG och RESP.</Text>
         <AppButton label="Kopiera kort resultat" onPress={copyForAI} />
         <AppButton label="Spara fullständig JSON" secondary onPress={downloadFullResult} />
@@ -420,7 +526,7 @@ export default function BrowserSensorLab() {
         <Text style={styles.body}>Periodiskt band (0,7–3 Hz): {(() => { const a=controls.sternum?.spectrum?.bands.find(b=>b.fromHz===0.7); const b=controls.table?.spectrum?.bands.find(b=>b.fromHz===0.7); return a && b && b.strength>0 ? `${(a.strength/b.strength).toFixed(1)}× högre spektral styrka på bröstkorgen` : 'Ej jämförbart'; })()}</Text>
         <Text style={styles.caption}>Jämförelsen visar signal över bakgrundsnivå, inte att signalen kommer från hjärtat. Samma telefon, orientering och miljö bör användas. Referens-EKG eller PPG behövs för att verifiera hjärtkoppling.</Text>
         <AppButton label="Nollställ jämförelsen" secondary onPress={() => setControls({})} />
-      </Card> : <Card muted><Text style={styles.heading}>Kontrollprotokoll</Text><Text style={styles.body}>Genomför en 30-sekundersmätning på bröstbenet i ryggläge och en på ett stabilt bord. Appen jämför automatiskt resultaten när båda finns.</Text><Text style={styles.body}>Bröstkorg: {controls.sternum ? 'klar' : 'saknas'} · Bord: {controls.table ? 'klar' : 'saknas'}</Text></Card>}
+      </Card> : <Card muted><Text style={styles.heading}>Kontrollprotokoll</Text><Text style={styles.body}>Genomför en mätning på {CAPTURE_DURATION_SECONDS} sekunder på bröstbenet i ryggläge och en på ett stabilt bord. Appen jämför automatiskt resultaten när båda finns.</Text><Text style={styles.body}>Bröstkorg: {controls.sternum ? 'klar' : 'saknas'} · Bord: {controls.table ? 'klar' : 'saknas'}</Text></Card>}
       {multiResult ? <Card>
         <Text style={styles.heading}>Kompletterande sensorer</Text>
         <Text style={styles.body}>GCG: {multiResult.gyro.length} rotationsprover · {multiResult.gyro.length>=100?'registrerade':'otillräckliga eller saknas'}</Text>
@@ -438,7 +544,7 @@ export default function BrowserSensorLab() {
         {scg ? <Card>
           <Text style={styles.heading}>SCG-analys · {measurementMode.current === 'sternum' ? 'Bröstben, ryggläge' : 'Bordskontroll'}</Text>
           <Text style={styles.body}>Kroppsställning: {measurementPosture === 'reclined45' ? 'Halvsittande cirka 45°' : 'Ryggläge'} · Sensorlängd: {captureSeconds.toFixed(2)} s</Text>
-          {captureSeconds < 29 ? <Text style={styles.status}>Mätningen är ofullständig. Upprepa för jämförbar personlig analys.</Text> : null}
+          {!isCaptureComplete(captureSeconds, captureInterrupted) ? <Text style={styles.status}>Mätningen är ofullständig. Upprepa för jämförbar personlig analys.</Text> : null}
           <Text style={styles.body}>Bedömning: {scg.quality === 'candidate' ? 'Mekaniskt mönster identifierat – ej verifierat' : scg.quality === 'insufficient' ? 'Störd mätning' : 'Inget säkert återkommande mönster'}</Text>
           <Text style={styles.body}>{scg.explanation}</Text>
           <Text style={styles.body}>Registrerade impulskandidater: {scg.candidateEvents} · Analysaxel: {scg.axis?.toUpperCase() ?? '–'}</Text>
@@ -468,7 +574,7 @@ export default function BrowserSensorLab() {
           <Text style={styles.heading}>Rörelser under mätningen</Text>
           <MotionWaveform samples={captured} />
           <Text style={styles.heading}>Översikt över rörelseintensitet</Text>
-          <View style={styles.chart} accessibilityLabel="Diagram över uppmätt rörelsevariation under 30 sekunder">
+          <View style={styles.chart} accessibilityLabel={`Diagram över uppmätt rörelsevariation under ${report.durationSeconds.toFixed(1)} sekunder`}>
             {report.segments.map((value, index) => {
               const max = Math.max(0.05, ...report.segments);
               return <View key={index} style={[styles.bar, { height: Math.max(3, Math.min(88, (value / max) * 88)) }]} />;

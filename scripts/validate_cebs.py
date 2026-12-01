@@ -62,7 +62,7 @@ def score(events, reference, lag, tolerance=.15):
 
 def run(name,cache):
     raw=load_record(name,cache)
-    # First 30 s, matching ScanIt's capture duration; WFDB 16-bit 4-channel interleaved.
+    # Fixed 30 s validation segment, independent of browser capture duration; WFDB 16-bit 4-channel interleaved.
     segment=np.asarray(raw[:30*FS])
     if len(segment)<30*FS:raise ValueError("Record too short")
     ecg=segment[:,1].astype(float)
@@ -123,3 +123,4 @@ def main():
     Path(args.output).write_text(json.dumps(result,indent=2),encoding="utf-8")
     print(json.dumps(result,indent=2))
 if __name__=="__main__":main()
+

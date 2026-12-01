@@ -71,6 +71,25 @@ There is no remote phone installation from GitHub alone.
 
 ## Sharing browser motion measurements
 
+The browser `/phone-sensors` route records **60 seconds** after a two-second
+countdown. The same target drives the timer, instructions and completion checks.
+Exports retain the requested duration separately from the actual sensor span;
+one second of tolerance allows for the first and last sensor delivery. Older
+history entries retain their original durations.
+
+Screen Wake Lock is requested in the Start button gesture, before awaiting motion
+permission, and held through preparation and recording. The app observes release
+events, makes one bounded automatic recovery attempt, and offers a retry if the
+browser refuses. Stop, error, cancellation and navigation release protection,
+including any request that resolves late. No audio or video workaround is used.
+Open the page in Safari and keep it visible. iOS/browser power settings can refuse
+a wake lock; the page then shows a warning and manual auto-lock guidance.
+
+Leaving the page or locking the screen ends the capture as interrupted. Such an
+export has `protocol.interrupted: true` and `completeCapture: false`, even if its
+elapsed sensor span reaches the duration target. It is never silently resumed as
+an uninterrupted measurement.
+
 On the web `/phone-sensors` route, **Kopiera kort resultat** copies a compact JSON
 summary of the latest measurement. It contains signal quality, capture details,
 SCG/GCG/RESP findings and comparison summaries. Raw sample arrays, waveform data
@@ -94,6 +113,8 @@ the current session origin does not apply to their timestamps.
 The compact export rounds summary numbers for readability and is not suitable for
 exact-time waveform analysis. All physiological interpretations remain exploratory.
 
-Run the export regression checks with `npm run test:exports`. They also run as part
-of `npm run mvp:check` in CI and before the GitHub Pages deployment.
+Run the export/duration regression checks with `npm run test:exports` and the
+wake-lock lifecycle checks with `npm run test:wake`. Both run as part of
+`npm run mvp:check` in CI and before the GitHub Pages deployment. These checks do
+not replace an on-device Safari test of physical screen auto-lock behavior.
 

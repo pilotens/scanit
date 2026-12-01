@@ -49,7 +49,9 @@ export type MeasurementExportInput = {
     mode: string;
     position: string;
     referenceBpm: number | null;
+    requestedDurationSeconds?: number;
     capturedDurationSeconds: number;
+    interrupted?: boolean;
     completeCapture: boolean;
   };
   exploratorySpectrum: SpectralReport | null;
@@ -161,7 +163,9 @@ export function serializeCompactMeasurement(payload: MeasurementExportInput): st
       mode: payload.protocol.mode,
       position: payload.protocol.position,
       referenceBpm: payload.protocol.referenceBpm,
+      requestedDurationSeconds: payload.protocol.requestedDurationSeconds,
       capturedDurationSeconds: payload.protocol.capturedDurationSeconds,
+      interrupted: payload.protocol.interrupted,
       completeCapture: payload.protocol.completeCapture,
     },
     sensorSource: payload.sensorSource,

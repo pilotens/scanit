@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { analyzeMotion } from '../src/services/sensors/motionAnalysis.ts';
 import { serializeCompactMeasurement } from '../src/services/sensors/measurementExport.ts';
+import { CAPTURE_DURATION_SECONDS, CAPTURE_DURATION_MS, MIN_CAPTURE_SECONDS, isCaptureComplete } from '../src/services/sensors/captureProtocol.ts';
 
 const axes = ['x', 'y', 'z'];
 const origin = 123456.789;
 
-function fixture({ hz = 60, historyCount = 1 } = {}) {
-  const points = Array.from({ length: 30 * hz }, (_, i) => ({
+function fixture({ hz = 60, historyCount = 1, durationSeconds = 30, requestedDurationSeconds, interrupted = false } = {}) {
+  const points = Array.from({ length: durationSeconds * hz }, (_, i) => ({
     t: origin + 1000 * i / hz,
     x: 0.03 * Math.sin(2 * Math.PI * 1.2 * i / hz),
     y: 0.02 * Math.cos(2 * Math.PI * 0.25 * i / hz),
@@ -16,7 +17,7 @@ function fixture({ hz = 60, historyCount = 1 } = {}) {
   }));
   const report = analyzeMotion(points);
   assert.ok(report);
-  const events = Array.from({ length: 36 }, (_, i) => origin + 500 + i * 800);
+  const events = Array.from({ length: Math.floor((durationSeconds * 1000 - 500) / 800) }, (_, i) => origin + 500 + i * 800);
   const scg = {
     dataGaps: [],
     eventTimesMs: events,
@@ -82,7 +83,13 @@ function fixture({ hz = 60, historyCount = 1 } = {}) {
     summary: report,
     sensorSource: hz === 200 ? 'Accelerometer API (requested 200 Hz)' : 'DeviceMotion',
     requestedSensorHz: hz === 200 ? 200 : null,
-    protocol: { mode: 'sternum', position: 'Reclined approximately 45 degrees, iPhone on sternum', referenceBpm: null, capturedDurationSeconds: report.durationSeconds, completeCapture: true },
+    protocol: {
+      mode: 'sternum', position: 'Reclined approximately 45 degrees, iPhone on sternum', referenceBpm: null,
+      ...(requestedDurationSeconds === undefined ? {} : { requestedDurationSeconds, interrupted }),
+      capturedDurationSeconds: report.durationSeconds,
+      // Older records retain their original completion flag without inventing a target.
+      completeCapture: requestedDurationSeconds === undefined ? true : isCaptureComplete(report.durationSeconds, interrupted),
+    },
     exploratoryScg: scg,
     exploratorySpectrum: spectrum,
     multimodal: {
@@ -137,9 +144,10 @@ function assertNoRawArrays(value) {
 }
 
 test('clipboard summary is parseable, bounded, and independent of raw rows and history growth', () => {
-  for (const hz of [60, 200]) {
-    const small = fixture({ hz, historyCount: 1 });
-    const full = fixture({ hz, historyCount: 100 });
+  for (const [durationSeconds, hz] of [[30, 60], [30, 200], [60, 60], [60, 200]]) {
+    const options = { hz, durationSeconds, requestedDurationSeconds: CAPTURE_DURATION_SECONDS };
+    const small = fixture({ ...options, historyCount: 1 });
+    const full = fixture({ ...options, historyCount: 100 });
     const shortText = serializeCompactMeasurement(small);
     const fullText = serializeCompactMeasurement(full);
     const a = JSON.parse(shortText);
@@ -153,8 +161,14 @@ test('clipboard summary is parseable, bounded, and independent of raw rows and h
     assert.equal(b.schemaVersion, 1);
     assert.equal(b.timestamp, full.timestamp);
     assert.equal(b.note, full.note);
-    assert.equal(b.summary.count, hz * 30);
+    assert.equal(b.summary.count, hz * durationSeconds);
     assert.equal(b.summary.samplingHz, hz);
+    assert.equal(b.protocol.requestedDurationSeconds, 60);
+    assert.equal(b.protocol.completeCapture, durationSeconds === 60);
+    assert.equal(b.protocol.interrupted, false);
+    assert.equal(full.samples.length, hz * durationSeconds);
+    assert.equal(full.multimodal.gcg.samples.length, hz * durationSeconds);
+    assert.ok(full.samples.at(-1)[0] > (durationSeconds - 1) * 1000, 'Full raw export must retain readings through the final second');
     assert.equal(b.detail.rawSamplesIncluded, false);
     assert.equal(b.detail.historyRecordsIncluded, false);
     assert.match(b.detail.forDetailedAnalysis, /full JSON.*exact-time/);
@@ -162,8 +176,42 @@ test('clipboard summary is parseable, bounded, and independent of raw rows and h
     assertNoRawArrays(b);
     const oldSize = JSON.stringify(full).length;
     assert.ok(fullText.length < oldSize * 0.05, 'Full history fixture should shrink by at least 95%');
-    console.log(`${hz} Hz, 100 prior reports: ${oldSize} -> ${fullText.length} characters (${(100 * (1 - fullText.length / oldSize)).toFixed(2)}% smaller)`);
+    console.log(`${durationSeconds}s at ${hz} Hz, 100 prior reports: ${oldSize} -> ${fullText.length} characters (${(100 * (1 - fullText.length / oldSize)).toFixed(2)}% smaller)`);
   }
+});
+
+test('60-second capture contract rejects early stops and interruptions while allowing sample-delivery tolerance', () => {
+  assert.equal(CAPTURE_DURATION_SECONDS, 60);
+  assert.equal(CAPTURE_DURATION_MS, 60000);
+  assert.equal(MIN_CAPTURE_SECONDS, 59);
+  assert.equal(isCaptureComplete(30), false);
+  assert.equal(isCaptureComplete(58.98), false);
+  assert.equal(isCaptureComplete(59.98), true);
+  assert.equal(isCaptureComplete(60), true);
+  assert.equal(isCaptureComplete(60, true), false);
+  assert.equal(isCaptureComplete(Number.NaN), false);
+  assert.equal(isCaptureComplete(Number.POSITIVE_INFINITY), false);
+});
+
+test('compact protocol distinguishes an early stop, near-60-second finish and interrupted capture', () => {
+  for (const [durationSeconds, interrupted, expectedComplete] of [[30, false, false], [60, false, true], [60, true, false]]) {
+    const input = fixture({ durationSeconds, requestedDurationSeconds: CAPTURE_DURATION_SECONDS, interrupted });
+    const output = JSON.parse(serializeCompactMeasurement(input));
+    assert.equal(output.protocol.requestedDurationSeconds, 60);
+    assert.equal(output.protocol.interrupted, interrupted);
+    assert.equal(output.protocol.completeCapture, expectedComplete);
+    assert.ok(Math.abs(output.protocol.capturedDurationSeconds - (durationSeconds - 1 / 60)) < 0.0001);
+    assert.equal(output.summary.durationSeconds, output.protocol.capturedDurationSeconds);
+  }
+});
+
+test('legacy records do not acquire a guessed requested duration or interruption state', () => {
+  const input = fixture({ durationSeconds: 30 });
+  const output = JSON.parse(serializeCompactMeasurement(input));
+  assert.equal(Object.hasOwn(output.protocol, 'requestedDurationSeconds'), false);
+  assert.equal(Object.hasOwn(output.protocol, 'interrupted'), false);
+  assert.equal(output.protocol.completeCapture, input.protocol.completeCapture);
+  assert.ok(output.protocol.capturedDurationSeconds < 30);
 });
 
 test('quality limitations, gaps, rejected intervals and cross-validation survive sharing', () => {
@@ -248,7 +296,7 @@ test('significant figures preserve tiny spectral powers, nulls, false, and negat
 });
 
 test('export does not mutate full-precision measurements or historical records', () => {
-  const input = fixture({ hz: 200, historyCount: 100 });
+  const input = fixture({ hz: 200, historyCount: 100, durationSeconds: 60, requestedDurationSeconds: CAPTURE_DURATION_SECONDS });
   const before = JSON.stringify(input);
   const seen = new WeakSet();
   function deepFreeze(value) {
@@ -260,8 +308,9 @@ test('export does not mutate full-precision measurements or historical records',
   deepFreeze(input);
   serializeCompactMeasurement(input);
   assert.equal(JSON.stringify(input), before);
-  assert.equal(input.samples.length, 6000);
-  assert.equal(input.multimodal.gcg.samples.length, 6000);
+  assert.equal(input.samples.length, 12000);
+  assert.equal(input.multimodal.gcg.samples.length, 12000);
+  assert.equal(input.samples.at(-1)[0], 59995);
   assert.equal(input.personalHistory.length, 100);
 });
 

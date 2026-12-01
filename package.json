@@ -10,8 +10,9 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "mvp:check": "node scripts/mvp-check.mjs && npm run test:exports",
-    "test:exports": "node --experimental-strip-types scripts/check-measurement-export.mjs"
+    "mvp:check": "node scripts/mvp-check.mjs && npm run test:exports && npm run test:wake",
+    "test:exports": "node --experimental-strip-types scripts/check-measurement-export.mjs",
+    "test:wake": "node --experimental-strip-types scripts/check-screen-wake-lock.mjs"
   },
   "dependencies": {
     "expo": "~57.0.8",

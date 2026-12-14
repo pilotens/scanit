@@ -1,8 +1,9 @@
 // Frequency-sampled 2D TMz FDTD: each frequency uses its own frozen Cole-Cole epsilon and conductivity. Not broadband dispersive FDTD.
 import { dielectric } from './dielectric.js';
 function phantomMaterial(x,z,layout,shapes,fatMm){
- let material=z<0?"air":z<2?"skin":z<2+fatMm?"fat":"muscle";
- if(layout==="thorax"&&z>=2+fatMm){
+ const distance=layout==="bounded"?Math.min(z,88-z,48-Math.abs(x)):z;
+ let material=distance<0?"air":distance<2?"skin":distance<2+fatMm?"fat":"muscle";
+ if((layout==="thorax"||layout==="bounded")&&distance>=2+fatMm){
   if(Math.abs(x)>14&&Math.abs(x)<42&&Math.hypot((Math.abs(x)-28)/8,(z-21)/5)<=1)material="bone";
   if(Math.hypot((Math.abs(x)-24)/19,(z-58)/26)<=1)material="lung";
  }
@@ -10,10 +11,11 @@ function phantomMaterial(x,z,layout,shapes,fatMm){
  return material;
 }
 
-function narrowSweep({layout="layers",shapes=[],fatMm=10,dx=2,freqs=[.6,1,1.4],cycles=6,collect=false}={}){
- if(!["layers","thorax"].includes(layout)||![1,2].includes(dx)||!Number.isFinite(fatMm)||fatMm<4||fatMm>24||!Number.isInteger(cycles)||cycles<4||cycles>12||!Array.isArray(freqs)||freqs.length<1||freqs.length>5||freqs.some(f=>![.6,1,1.4].includes(f))||new Set(freqs).size!==freqs.length||!Array.isArray(shapes)||shapes.length>4||shapes.some(s=>!s||![s.x,s.z,s.rx,s.rz].every(Number.isFinite)||s.rx<2||s.rz<2||s.rx>25||s.rz>25||Math.abs(s.x)+s.rx>45||s.z-s.rz<2+fatMm||s.z+s.rz>84||!["blood","heart","lung","bone","muscle","fat","aorta"].includes(s.material)))throw Error("Invalid phantom");
+function narrowSweep({layout="layers",shapes=[],fatMm=10,dx=2,freqs=[.6,1,1.4],cycles=6,collect=false,view="front"}={}){
+ if(!["layers","thorax","bounded"].includes(layout)||!["front","perimeter"].includes(view)||(view==="perimeter"&&layout!=="bounded")||![1,2].includes(dx)||!Number.isFinite(fatMm)||fatMm<4||fatMm>24||!Number.isInteger(cycles)||cycles<4||cycles>12||!Array.isArray(freqs)||freqs.length<1||freqs.length>5||freqs.some(f=>![.6,1,1.4].includes(f))||new Set(freqs).size!==freqs.length||!Array.isArray(shapes)||shapes.length>4||shapes.some(s=>!s||![s.x,s.z,s.rx,s.rz].every(Number.isFinite)||s.rx<2||s.rz<2||s.rx>25||s.rz>25||Math.abs(s.x)+s.rx>45||s.z-s.rz<2+fatMm||s.z+s.rz>84||!["blood","heart","lung","bone","muscle","fat","aorta"].includes(s.material)))throw Error("Invalid phantom");
  const nx=144/dx,ny=128/dx,n=nx*ny,dt=.002*dx,S=299.792458*dt/dx;
- const ax=[-40,-20,0,20,40],ant=ax.map(x=>Math.round((x+72)/dx)+Math.round(20/dx)*nx);
+ const sensors=view==="front"?[-40,-20,0,20,40].map(x=>({x,z:-4})): [{x:-40,z:-4},{x:0,z:-4},{x:40,z:-4},{x:-52,z:32},{x:52,z:32},{x:-52,z:64},{x:52,z:64}];
+ const ax=sensors.map(p=>p.x),ant=sensors.map(p=>Math.round((p.x+72)/dx)+Math.round((p.z+24)/dx)*nx);
  const grid=[];for(let z=16;z<=76;z+=4)for(let x=-36;x<=36;x+=4)grid.push({x,z,i:Math.round((x+72)/dx)+Math.round((z+24)/dx)*nx,material:phantomMaterial(x,z,layout,shapes,fatMm)});
  const mats=Array.from({length:n},(_,i)=>phantomMaterial((i%nx)*dx-72,Math.floor(i/nx)*dx-24,layout,shapes,fatMm));
  const data=[],fields=[];let finite=true;
@@ -40,11 +42,11 @@ function narrowSweep({layout="layers",shapes=[],fatMm=10,dx=2,freqs=[.6,1,1.4],c
   }
   data.push(recs);fields.push(flds);
  }
- return {layout,fatMm,dx,dt,cycles,freqs,ax,grid:grid.map(({x,z,material})=>({x,z,material})),data,fields,finite};
+ return {layout,fatMm,dx,dt,cycles,freqs,ax,sensors,view,grid:grid.map(({x,z,material})=>({x,z,material})),data,fields,finite};
 }
 
 function narrowImage(ref,scan,{noise=0,seed=1}={}){
- if(!ref.finite||!scan.finite||ref.dx!==scan.dx||ref.cycles!==scan.cycles||ref.layout!==scan.layout||ref.freqs.join()!==scan.freqs.join()||ref.fields.some(f=>f.length!==ref.ax.length)||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed))throw Error("Incompatible tissue sweeps");
+ if(!ref.finite||!scan.finite||ref.dx!==scan.dx||ref.cycles!==scan.cycles||ref.layout!==scan.layout||ref.view!==scan.view||ref.freqs.join()!==scan.freqs.join()||ref.fields.some(f=>f.length!==ref.ax.length)||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed))throw Error("Incompatible tissue sweeps");
  const channels=[];for(let k=0;k<ref.freqs.length;k++)for(let a=0;a<ref.ax.length;a++)for(let b=a+1;b<ref.ax.length;b++){const r=ref.data[k][a],s=scan.data[k][a];channels.push({k,a,b,re:s[2*b]-r[2*b],im:s[2*b+1]-r[2*b+1],base:r[2*b]**2+r[2*b+1]**2});}
  const base=channels.reduce((s,c)=>s+c.base,0),sigma=noise*Math.sqrt(base/(2*channels.length));
  let state=seed>>>0;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return(state+.5)/4294967296;};const normal=()=>Math.sqrt(-2*Math.log(rand()))*Math.cos(2*Math.PI*rand());

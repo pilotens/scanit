@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -28,7 +29,7 @@ export default function PulseVolumeScreen(){
  if(t&&fit)for(const p of fit.state){const q=Math.hypot(p.x-t.x,p.y-t.y,p.z-t.z)<=t.r,m=fit.peak.de>1e-8&&p.de>=fit.peak.de*.5;if(q&&m)tp++;else if(m)fp++;else if(q)fn++;}
  const dice=t&&2*tp+fp+fn>0?2*tp/(2*tp+fp+fn):null;
  return <Screen title="Dispersive 3D Lab" subtitle="ScanIt RF Research · 3D puls och iterativ inversion">
-  <Card><Text style={styles.warn}>FORSKNING – INGEN KROPPSAVBILDNING</Text><Text style={styles.body}>Sex virtuella sändare/mottagare, 45 komplexa observationer vid 1, 1,5 och 2 GHz. 22³ simuleringsceller, 125 rekonstruktionsvoxlar. Homogen konstgjord enpolig Debye-fantom. Endast positiv permittivitetskontrast skattas. Mycket tung beräkning; kör helst på dator. Testfallen har inget tillsatt brus.</Text>
+  <Card><Text style={styles.warn}>FORSKNING – INGEN KROPPSAVBILDNING</Text><AppButton label="Öppna Heterogeneous 3D Lab" secondary onPress={()=>router.push('/vascular-tissue-volume')} /><Text style={styles.body}>Sex virtuella sändare/mottagare, 45 komplexa observationer vid 1, 1,5 och 2 GHz. 22³ simuleringsceller, 125 rekonstruktionsvoxlar. Homogen konstgjord enpolig Debye-fantom. Endast positiv permittivitetskontrast skattas. Mycket tung beräkning; kör helst på dator. Testfallen har inget tillsatt brus.</Text>
   <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} onPress={()=>{setSelected(i);setResult(null);setReveal(false);}} style={[styles.chip,selected===i&&styles.active]}><Text style={styles.body}>{c.label}</Text></Pressable>)}</View>
   <AppButton label={busy?'Beräknar…':'Kör icke-linjär 3D-rekonstruktion'} onPress={run}/>
   {!!error&&<Text style={styles.warn}>{error}</Text>}</Card>

@@ -15,7 +15,7 @@ function nonlinearFit(sweep, measured, options={}){
  const residual=Math.hypot(...obs.map((v,j)=>v-bg[j]))/scale;
  let state=grid.map(p=>({x:p.x,z:p.z,de:0,ds:0})),current=base,pred=init;
  const history=[{iteration:0,train:train0>1e-30?1:0,holdout:test0>1e-30?1:0,step:0}];
- if(residual<.001)return {state,history,residual,reason:"weak-residual",accepted:false,channels:channels.length,trainChannels:train.length/2,holdoutChannels:test.length/2};
+ if(residual<.001||residual>.15)return {state,history,residual,reason:residual<.001?"weak-residual":"reference-mismatch",accepted:false,channels:channels.length,trainChannels:train.length/2,holdoutChannels:test.length/2};
  const n=grid.length;
  for(let it=1;it<=iterations;it++){
   const y=Float64Array.from(train,j=>obs[j]-pred[j]);
@@ -59,10 +59,30 @@ function nonlinearFit(sweep, measured, options={}){
  return {state,history,residual,reason,accepted:reason==="experimental-fit",channels:channels.length,trainChannels:train.length/2,holdoutChannels:test.length/2};
 }
 
+function calibrateBackground(sweep,measured,{candidates=[8,10,12],nominal=10}={}){
+ if(!Array.isArray(candidates)||!candidates.length||candidates.length>5||candidates.some(v=>!Number.isFinite(v)||v<4||v>24)||!Number.isFinite(nominal)||!measured.finite)throw Error("Invalid background calibration");
+ const opts={layout:measured.layout,view:measured.view,dx:measured.dx,freqs:measured.freqs,cycles:measured.cycles};
+ const score=(r)=>{
+ let error=0,base=0,held=0,heldBase=0;
+ for(let k=0;k<r.freqs.length;k++)for(let a=0;a<r.ax.length;a++)for(let b=a+1;b<r.ax.length;b++){
+ const holdout=(a*7+b+k*3)%5===0;
+ for(let j=0;j<2;j++){const v=measured.data[k][a][2*b+j],p=r.data[k][a][2*b+j];if(holdout){held+=(v-p)**2;heldBase+=p*p;}else{error+=(v-p)**2;base+=p*p;}}
+ }
+ return {train:Math.sqrt(error/Math.max(base,1e-30)),holdout:Math.sqrt(held/Math.max(heldBase,1e-30))};
+ };
+ const scores=candidates.map(fatMm=>({fatMm,...score(sweep({...opts,fatMm}))}));
+ const baseline=scores.find(p=>p.fatMm===nominal);
+ if(!baseline)throw Error("Nominal background missing");
+ const best=scores.reduce((a,b)=>a.train<=b.train?a:b);
+ // Only replace nominal background if fit improves substantially on training channels.
+ const selected=best.train<baseline.train*.5?best:baseline;
+ return {scores,selected,nominal};
+}
+
 function assessContrast(result,truth){
  const cells=result.state.map(p=>({...p,magnitude:Math.hypot(p.de/10,p.ds/.4)})),peak=cells.reduce((a,b)=>a.magnitude>=b.magnitude?a:b);
  if(!truth)return {peak,centerError:null,dice:null};
  let tp=0,fp=0,fn=0;for(const p of cells){const inside=Math.hypot((p.x-truth.x)/truth.rx,(p.z-truth.z)/truth.rz)<=1,mask=peak.magnitude>1e-8&&p.magnitude>=peak.magnitude*.5;if(inside&&mask)tp++;else if(mask)fp++;else if(inside)fn++;}
  return {peak,centerError:Math.hypot(peak.x-truth.x,peak.z-truth.z),dice:2*tp+fp+fn?2*tp/(2*tp+fp+fn):null};
 }
-export { nonlinearFit, assessContrast };
+export { nonlinearFit, assessContrast, calibrateBackground };

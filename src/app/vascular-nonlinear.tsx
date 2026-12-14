@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet,TextInput } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -42,6 +43,7 @@ export default function NonlinearScreen(){
  const max=result?Math.max(1e-12,...result.fit.state.map(p=>Math.hypot(p.de/10,p.ds/.4))):1;
  return <Screen title="ScanIt RF Research" subtitle="v0.8 · icke-linjär inversion och fantomdata">
   <Card><Text style={styles.warn}>FORSKNING – INGEN KROPPSSKANNING</Text>
+   <AppButton label="Öppna Volume & Wave Lab" secondary onPress={()=>router.push('/vascular-volume')} />
    <Text style={styles.body}>Modellen uppdaterar okänd permittivitets- och konduktivitetskontrast med nya FDTD-körningar. Materialtyp och målposition används inte som indata till inversionsmotorn. Beräkningen är tung: använd helst dator. Inga medicinska slutsatser.</Text>
    <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} onPress={()=>{setSelected(i);reset();}} style={[styles.chip,selected===i&&styles.active]}><Text style={styles.chipText}>{c.label}</Text></Pressable>)}</View>
    <Pressable disabled={busy} onPress={()=>{setCalibrate(v=>!v);reset();}} style={[styles.chip,calibrate&&styles.active]}><Text style={styles.chipText}>Bakgrundskalibrering: {calibrate?'på':'av'}</Text></Pressable>

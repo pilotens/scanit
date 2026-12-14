@@ -35,6 +35,7 @@ export default function VascularScreen() {
   return <Screen title="ScanIt Vascular" subtitle="RF-forskningslaboratorium · endast syntetiska data">
     <Card>
       <Text style={styles.warn}>SIMULERING · ingen RF-sensor ansluten</Text>
+      <AppButton label="Öppna ScanIt Phone-Only" onPress={()=>router.push('/acoustic-replay')} />
       <AppButton label="Öppna ScanIt RF MVP" onPress={()=>router.push('/vascular-calibrated')} />
       <AppButton label="Avancerade forskningslaboratorier" secondary onPress={()=>router.push('/vascular-geometry')} />
       <Text style={styles.body}>Modell av en pulserande punktreflektor i ett homogent medium. Ingen verklig kärlbild eller medicinsk bedömning.</Text>

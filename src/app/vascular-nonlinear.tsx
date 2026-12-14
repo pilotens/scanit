@@ -44,6 +44,7 @@ export default function NonlinearScreen(){
  return <Screen title="ScanIt RF Research" subtitle="v0.8 · icke-linjär inversion och fantomdata">
   <Card><Text style={styles.warn}>FORSKNING – INGEN KROPPSSKANNING</Text>
    <AppButton label="Öppna Volume & Wave Lab" secondary onPress={()=>router.push('/vascular-volume')} />
+   <AppButton label="Öppna Calibrated Phantom Lab" secondary onPress={()=>router.push('/vascular-calibrated')} />
    <Text style={styles.body}>Modellen uppdaterar okänd permittivitets- och konduktivitetskontrast med nya FDTD-körningar. Materialtyp och målposition används inte som indata till inversionsmotorn. Beräkningen är tung: använd helst dator. Inga medicinska slutsatser.</Text>
    <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} onPress={()=>{setSelected(i);reset();}} style={[styles.chip,selected===i&&styles.active]}><Text style={styles.chipText}>{c.label}</Text></Pressable>)}</View>
    <Pressable disabled={busy} onPress={()=>{setCalibrate(v=>!v);reset();}} style={[styles.chip,calibrate&&styles.active]}><Text style={styles.chipText}>Bakgrundskalibrering: {calibrate?'på':'av'}</Text></Pressable>

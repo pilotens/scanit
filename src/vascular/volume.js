@@ -49,6 +49,7 @@ function volumeImage(ref,scan,{noise=0,seed=1}={}){
  });
  const m=Math.max(...cells.map(c=>c.sensitivity));for(const c of cells)c.sensitivity/=Math.max(m,1e-30);
  const peak=cells.reduce((a,b)=>a.score>=b.score?a:b),relative=Math.sqrt(energy/Math.max(base,1e-30));
- return {cells,peak,relative,channels:channels.length,accepted:relative>.001&&peak.score>.4};
+ const reason=relative<=Math.max(.001,3*noise)?'weak-residual':peak.score<=.4?'low-coherence':'candidate';
+ return {cells,peak,relative,channels:channels.length,accepted:reason==='candidate',reason};
 }
 export { volumeSweep,volumeImage };

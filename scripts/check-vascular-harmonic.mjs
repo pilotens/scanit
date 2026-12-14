@@ -21,3 +21,16 @@ for(const target of [{x:-12,z:28,rx:6,rz:6,material:'blood'},{x:-7,z:35,rx:5,rz:
 }
 console.log('Numerical regression passed; geometry acceptance '+(geometryPass?'passed':'FAILED')+'. No physical acceptance.');
 if(process.argv.includes('--acceptance')&&!geometryPass)process.exitCode=1;
+
+let enhancedPass=true;
+const enhanced={...opts,view:'perimeter',freqs:[.6,1,1.4]};
+for(const target of [{x:-12,z:28,rx:6,rz:6,material:'blood'},{x:-7,z:35,rx:5,rz:7,material:'blood'}]){
+ const scan=frequencySweep({...enhanced,dispersive:true,shapes:[target]});
+ const fit=nonlinearFit(dispersiveSweep,scan,{iterations:3}),m=assessContrast(fit,target);
+ const pass=fit.accepted&&m.centerError<=4&&m.dice>=.8;
+ enhancedPass=enhancedPass&&pass;
+ assert.ok(scan.maxResidual<1e-7&&Number.isFinite(m.centerError)&&Number.isFinite(m.dice));
+ console.log('ENHANCED GEOMETRY',JSON.stringify({target,accepted:fit.accepted,error:m.centerError,dice:m.dice,pass,holdout:fit.history.at(-1).holdout}));
+}
+console.log('Enhanced configuration geometry acceptance '+(enhancedPass?'passed':'FAILED'));
+if(process.argv.includes('--acceptance')&&!enhancedPass)process.exitCode=1;

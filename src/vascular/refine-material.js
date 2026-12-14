@@ -20,10 +20,10 @@ function refineMaterial(measured,seed,{trainSources=[0],validationSources=[1],it
  const y=extract(measured,trainSources),v=extract(measured,validationSources);
  const loss=(a,b)=>a.reduce((s,x,i)=>s+(x-b[i])**2,0);
  const base=tissueVolume({...opts,sources:all}),b0=loss(y,extract(base,trainSources)),h0=loss(v,extract(base,validationSources));
- let current=tissueVolume({...opts,sources:all,contrast:patches(de,ds)});
- let train=loss(y,extract(current,trainSources)),held=loss(v,extract(current,validationSources));
  if(y.length===0||v.length===0||!Number.isFinite(b0)||!Number.isFinite(h0))throw Error("Invalid observations");
  if(b0<1e-30)return {cells:[],history:[],trainSources,validationSources,reason:"weak-residual"};
+ let current=tissueVolume({...opts,sources:all,contrast:patches(de,ds)});
+ let train=loss(y,extract(current,trainSources)),held=loss(v,extract(current,validationSources));
  const history=[{iteration:0,de,ds,trainFit:1-train/Math.max(b0,1e-30),validationFit:1-held/Math.max(h0,1e-30)}];
  for(let i=1;i<=iterations;i++){
   const contrast=patches(de,ds),d1=tangentVolume({...opts,sources:trainSources,contrast,direction:patches(1,0)}),d2=tangentVolume({...opts,sources:trainSources,contrast,direction:patches(0,.04)});

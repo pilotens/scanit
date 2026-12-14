@@ -39,6 +39,7 @@ export default function DashboardScreen() {
         <AppButton label="Starta verklig rörelsemätning" onPress={() => router.push('/phone-sensors')} />
         <AppButton label="Demonstrera simulerad RF-skanning" secondary onPress={() => router.push('/scan')} />
         <AppButton label="Öppna Imaging Lab (simulering)" secondary onPress={() => router.push('/imaging')} />
+        <AppButton label="Öppna Vascular Lab (simulering)" secondary onPress={() => router.push('/vascular')} />
       </Card>
 
       <SectionHeader title="Simulerade klockvärden (ej uppmätta)" detail={`Uppdaterad ${formatDateTime(latestVitals.timestamp)}`} />

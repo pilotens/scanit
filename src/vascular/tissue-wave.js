@@ -11,8 +11,9 @@ function phantomMaterial(x,z,layout,shapes,fatMm){
  return material;
 }
 
-function narrowSweep({layout="layers",shapes=[],fatMm=10,dx=2,freqs=[.6,1,1.4],cycles=6,collect=false,view="front"}={}){
+function narrowSweep({layout="layers",shapes=[],fatMm=10,dx=2,freqs=[.6,1,1.4],cycles=6,collect=false,view="front",probe=null}={}){
  if(!["layers","thorax","bounded"].includes(layout)||!["front","perimeter"].includes(view)||(view==="perimeter"&&layout!=="bounded")||![1,2].includes(dx)||!Number.isFinite(fatMm)||fatMm<4||fatMm>24||!Number.isInteger(cycles)||cycles<4||cycles>12||!Array.isArray(freqs)||freqs.length<1||freqs.length>5||freqs.some(f=>![.6,1,1.4].includes(f))||new Set(freqs).size!==freqs.length||!Array.isArray(shapes)||shapes.length>4||shapes.some(s=>!s||![s.x,s.z,s.rx,s.rz].every(Number.isFinite)||s.rx<2||s.rz<2||s.rx>25||s.rz>25||Math.abs(s.x)+s.rx>45||s.z-s.rz<2+fatMm||s.z+s.rz>84||!["blood","heart","lung","bone","muscle","fat","aorta"].includes(s.material)))throw Error("Invalid phantom");
+ if(probe!==null&&(!probe||![probe.x,probe.z,probe.de,probe.ds].every(Number.isFinite)||probe.x%dx!==0||probe.z%dx!==0||Math.abs(probe.x)>36||probe.z<16||probe.z>76||probe.de<0||probe.de>.5||probe.ds<0||probe.ds>.01))throw Error("Invalid numerical derivative probe");
  const nx=144/dx,ny=128/dx,n=nx*ny,dt=.002*dx,S=299.792458*dt/dx;
  const sensors=view==="front"?[-40,-20,0,20,40].map(x=>({x,z:-4})): [{x:-40,z:-4},{x:0,z:-4},{x:40,z:-4},{x:-52,z:32},{x:52,z:32},{x:-52,z:64},{x:52,z:64}];
  const ax=sensors.map(p=>p.x),ant=sensors.map(p=>Math.round((p.x+72)/dx)+Math.round((p.z+24)/dx)*nx);
@@ -22,7 +23,7 @@ function narrowSweep({layout="layers",shapes=[],fatMm=10,dx=2,freqs=[.6,1,1.4],c
  for(const f of freqs){
   const properties=Object.fromEntries([...new Set(mats)].map(m=>[m,dielectric(m,f)]));
   const a=new Float64Array(n),b=new Float64Array(n),damp=new Float64Array(n);
-  for(let i=0;i<n;i++){const {er,sigma}=properties[mats[i]],loss=sigma*112.9409067*dt/(2*er);a[i]=(1-loss)/(1+loss);b[i]=S/(er*(1+loss));const x=i%nx,y=Math.floor(i/nx),edge=Math.min(x,y,nx-1-x,ny-1-y)*dx;damp[i]=Math.exp(-.18*Math.max(0,(22-edge)/22)**3);}
+  for(let i=0;i<n;i++){let {er,sigma}=properties[mats[i]];if(probe&&i%nx*dx-72===probe.x&&Math.floor(i/nx)*dx-24===probe.z){er+=probe.de;sigma+=probe.ds;}const loss=sigma*112.9409067*dt/(2*er);a[i]=(1-loss)/(1+loss);b[i]=S/(er*(1+loss));const x=i%nx,y=Math.floor(i/nx),edge=Math.min(x,y,nx-1-x,ny-1-y)*dx;damp[i]=Math.exp(-.18*Math.max(0,(22-edge)/22)**3);}
   const steps=Math.ceil(cycles/(f*dt)),start=Math.ceil((cycles-2)/(f*dt));
   const source=Float64Array.from({length:steps},(_,t)=>Math.sin(2*Math.PI*f*t*dt)*Math.min(1,t*dt*f/2));
   const sr=source.slice(start).reduce((s,v,t)=>s+v*Math.cos(2*Math.PI*f*(t+start)*dt),0),si=source.slice(start).reduce((s,v,t)=>s-v*Math.sin(2*Math.PI*f*(t+start)*dt),0);

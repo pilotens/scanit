@@ -30,3 +30,17 @@ Output refuses overwrite. Input can be formed from strict .s2p converter documen
 - Still incomplete: common dispersive 3D nonlinear inverse, independent numerical benchmark, broader blinded tests and stable geometry recovery; no evidence these satisfy an organ-imaging requirement.
 - Blocking: real calibrated RF instrument data, measured calibration dictionary, independent blind non-human phantom experiments, antenna characterization, physical exposure and regulatory review, appropriate clinical evidence and authorization. No clinical or human use.
 - Latest branch is a draft PR; prior CI success is not a release approval. Do not infer completion from regression success.
+
+
+## Integrated dispersive 2D inverse
+New dispersiveSweep exposes the same multistatic TissueSweep contract as narrowSweep, with a 1 GHz Ricker pulse, fitted passive Debye material memories, 2 mm mesh, 0.004 ns step, and 6 ns default duration (the shared cycles parameter means duration in ns for the pulse solver). Frequencies sampled at .6/1/1.4 GHz. Unknown signed 4 mm patches modify epsInf and static sigma, leaving background relaxation poles unchanged. The nonlinear inverse is reused with this solver callback, not a frequency-frozen approximation for forward updates. The Jacobian remains an approximate block-center response. Clamps prevent negative conductivity or epsilon_inf below 1. No general dispersion inversion. Synthetic scan and reference share the solver. No independent physical data.
+
+Executed standalone:
+| Configuration | Raw peak error | Dice | Final held-out squared error / initial | Outcome |
+|---|---:|---:|---:|---|
+| Shallow, front, 1/1.4 GHz, 2 updates | 4 mm | 0.600 | 0.1691 | experimental fit |
+| Deep, front, 1/1.4 GHz, 2 updates | 53.67 mm | 0 | 1.1197 | abstain |
+| Same deep pulse scan, narrowband inverse | 53.67 mm | 0 | 1.0483 | abstain |
+| Deep, front+sides, .6/1/1.4 GHz, 3 updates | 4 mm | 0.3846 | 0.2180 | experimental fit |
+
+Front vs front+sides changes sensor configuration, frequency count and iterations, so improvements cannot be attributed to geometry alone. Deep-shape acceptance remains unmet. The comparison between narrowband and dispersive implementations is a model-mismatch experiment, not an independent full-wave benchmark. UI selector and `npm run test:vascular-dispersive-inverse` added. 3D dispersive integration remains incomplete.

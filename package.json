@@ -18,7 +18,8 @@
     "test:vascular-topology": "node --experimental-strip-types scripts/check-vascular-topology.mjs",
     "test:vascular-fdtd": "node --experimental-strip-types scripts/check-vascular-fdtd.mjs",
     "test:vascular-fullwave": "node --experimental-strip-types scripts/check-vascular-fullwave.mjs",
-    "test:vascular-tomography": "node --experimental-strip-types scripts/check-vascular-tomography.mjs"
+    "test:vascular-tomography": "node --experimental-strip-types scripts/check-vascular-tomography.mjs",
+    "test:vascular-tissue": "node --experimental-strip-types scripts/check-vascular-tissue.mjs"
   },
   "dependencies": {
     "expo": "~57.0.8",

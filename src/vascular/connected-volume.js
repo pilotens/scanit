@@ -1,7 +1,7 @@
 // Beam search of connected voxel masks with uniform two-parameter contrast. Exploratory, not anatomical imaging.
 import {buildPortSystem} from './polarized-volume.js';
 function fitConnected(ref,scan,{beamWidth=6,maxVoxels=48,complexity=.0015,mode="polarized"}={}){
- if(!scan.finite||ref.array!==scan.array||ref.steps!==scan.steps||ref.freqs.join()!==scan.freqs.join()||JSON.stringify(ref.ports)!==JSON.stringify(scan.ports)||ref.spacing!==4||!Number.isInteger(beamWidth)||beamWidth<1||beamWidth>12||!Number.isInteger(maxVoxels)||maxVoxels<1||maxVoxels>80||!Number.isFinite(complexity)||complexity<0||complexity>.05)throw Error("Invalid connected shape options");
+ if(!Array.isArray(scan.sources)||scan.sources.length!==scan.ports.length||scan.sources.some((q,i)=>q!==i)||!scan.finite||ref.array!==scan.array||ref.steps!==scan.steps||ref.freqs.join()!==scan.freqs.join()||JSON.stringify(ref.ports)!==JSON.stringify(scan.ports)||ref.spacing!==4||!Number.isInteger(beamWidth)||beamWidth<1||beamWidth>12||!Number.isInteger(maxVoxels)||maxVoxels<1||maxVoxels>80||!Number.isFinite(complexity)||complexity<0||complexity>.05)throw Error("Invalid connected shape options");
  const s=buildPortSystem(ref,mode),{channels,train,held,cols,baseline,grid,diagnostics}=s,n=grid.length;
  const y=channels.flatMap(({k,a,b})=>[scan.data[k][a][2*b],scan.data[k][a][2*b+1]]).map((v,i)=>v-baseline[i]);
  const relative=Math.hypot(...y)/Math.max(1e-30,Math.hypot(...baseline)),e0=train.reduce((v,j)=>v+y[j]*y[j],0),h0=held.reduce((v,j)=>v+y[j]*y[j],0);

@@ -90,3 +90,25 @@ Same two harmonic-generated test objects as before, now 7 front/side sensors and
 Held-out squared residual fractions .09812 and .12205. An exploratory spatial quadratic smoothing variant on the second object lowered Dice to .5217 and was not committed. These are known development targets, not independent holdout geometry validation. Thresholds unchanged (peak error <=4 mm and Dice >=.8). Enhanced cases included in harmonic regression and acceptance command. Original cases retained; full acceptance remains failed.
 
 3D dispersion + nonlinear optimization now exist in an artificial homogeneous phantom; anatomical heterogeneous 3D integration, estimation of general dielectric dispersion, stable geometry and physical validation remain incomplete. Keep research draft; no body scanner deployment.
+
+
+## Heterogeneous 3D multi-Debye and two-parameter volume inversion
+Verified previous commit 801999f372e41277b1fe05b95bc9af8ecd84bb14: Mobile CI 49364144103 and RF Research CI 49364145437 both passed.
+
+New tissueVolume: 22³ vector FDTD cells, dx=4 mm, dt=.006 ns, cubic synthetic phantom of half-width 24 mm with coarse skin/fat shell, muscle and two ellipsoidal lung regions, air outside. Nominal existing passive multi-Debye models. Six z-polarized additive virtual sources in air, 45 complex observations sampled at .6/.8/1 GHz from .8 GHz pulse. No anatomical scale validation, no real antennas; coarse discretization cannot resolve actual skin thickness or guarantee accurate material boundary physics. Sphere target replaces material with one of blood/heart/bone/fat. Same forward solver and known background for reference and target. No new external tissue data.
+
+Inverse estimates signed shifts in epsilon-infinity and static sigma, not relaxation poles or actual tissue identity. Approximate center-field vector Jacobian, regularized bounded updates, full forward re-simulation. 125 or 729 unknown spatial patches; 250 or 1458 scalar parameters with only 90 real observations before holdout. Severe underdetermination. 8 or 4 mm patch spacing, unchanged 4 mm forward mesh. Synthetic Gaussian noise of specified relative RMS; gate uses known injected noise, not calibrated instrument uncertainty. Coefficient clamps and model mismatch can bias estimates. Gate: relative residual >max(.001,3*noise), training residual fraction <=.6, held-out fraction <.95. Not geometric acceptance.
+
+Executed standalone, 800 steps and 1 update after longer combined run timed out:
+| Case | Peak error | Dice on native inverse grid | Remaining training squared error | Remaining held-out squared error | Fit gate |
+|---|---:|---:|---:|---:|---|
+| Blood-like sphere (0,0,0), r8, spacing8 | 0 mm | .7692 | .60557 | .35904 | insufficient-fit |
+| Same target and signals, spacing4 | 0 mm | .6966 | .07592 | .15503 | experimental-fit |
+| Off-grid (-3,5,-5), r7, spacing4, noise .001 seed27 | 5.916 mm | .6552 | .06399 | .07025 | experimental-fit, wrong position |
+| No target, noise .001 seed27 | — | — | — | — | weak-residual (.001007) |
+
+Native-grid Dice is NOT a fair cross-grid comparison. Added commonLatticeDice: evaluate both piecewise-constant inverse patch fields on the same 4 mm lattice, x/y/z -20..20 mm; use the same half-peak magnitude threshold, truth sampled on that lattice, zero outside modeled patches. Executed repeat coarse case: common Dice .493827. Fine case common Dice equals native .696629 by construction for target entirely within modeled fine grid (all added margin points are outside truth and zero prediction). Off-grid fine case likewise .655172. Thus finer spacing improves common-grid Dice for this one target, but neither reaches .8. No claim of physical resolution. Under unchanged criteria (max peak error 4 mm, Dice>=.8 and fit gate) all positive cases fail. Not independent validation.
+
+App: RF Research > Volume & Wave Lab > Dispersive 3D Lab > Heterogeneous 3D Lab. Select inverse spacing and noise, inspect delta-epsilon, delta-sigma and combined contrast slices; both native and common lattice metrics. Heavy synchronous computation, no iPhone performance test. `npm run test:vascular-tissue-volume` regression; `npm run test:vascular-tissue-volume-acceptance` exits nonzero on geometry failure. New research CI job configured; whole new suite not yet verified.
+
+Remaining gates: more independent observations and polarizations, physically verified Jacobian at heterogeneous interfaces, mesh/time convergence and independent 3D solver benchmarks, improved inversion with controlled priors and robust noise/reference mismatch, independent blinded phantom tests, measured RF calibration and hardware integration. No physical or medical release.

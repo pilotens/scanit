@@ -1,4 +1,5 @@
 import { useState,useRef } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -36,6 +37,7 @@ export default function TissueScreen(){
  }
  return <Screen title="Tissue Simulation Lab" subtitle="ScanIt Vascular v0.6 · syntetiska modeller">
   <Card><Text style={styles.warn}>FORSKNINGSSIMULERING – ingen kroppsskanning</Text>
+   <AppButton label="Öppna Multi-angle RF Lab v0.7" secondary onPress={()=>router.push('/vascular-multiangle')} />
    <Text style={styles.body}>Gabriel 1996, fyra Cole–Cole-dispersioner. Nominella litteraturparametrar, inte individuella vävnadsmätningar.</Text>
    <View style={styles.row}>{[.6,1,1.4,2.4,3].map(f=><Pressable key={f} onPress={()=>setFreq(f)} style={[styles.chip,freq===f&&styles.active]}><Text style={styles.chipText}>{f} GHz</Text></Pressable>)}</View>
    {names.map(n=>{const p=dielectric(n.key,freq);return <View key={n.key} style={styles.entry}><Text style={styles.heading}>{n.name}</Text><Text style={styles.body}>εr {p.er.toFixed(2)} · σ {p.sigma.toFixed(3)} S/m · {p.attenuationDbCm.toFixed(2)} dB/cm · λ {p.wavelengthMm.toFixed(1)} mm</Text></View>})}

@@ -12,7 +12,7 @@ function verifyAdaptive(ref,measured,options={}){
  const held=new Set(validationSources.map(i=>ref.ports[i].site));
  // Deduplicate physical reciprocal port pairs within each split, in the same manner as screening.
  function residual(sources,training){let e=0,b0=0,count=0;const pairs=new Set();
- for(const a of sources)for(let b=0;b<ref.ports.length;b++){
+ for(const a of [...sources].sort((a,b)=>a-b))for(let b=0;b<ref.ports.length;b++){
  if(ref.ports[a].site===ref.ports[b].site||(training&&held.has(ref.ports[b].site)))continue;
  const key=[Math.min(a,b),Math.max(a,b)].join(",");if(pairs.has(key))continue;pairs.add(key);
  for(let k=0;k<ref.freqs.length;k++)for(let q=0;q<2;q++){

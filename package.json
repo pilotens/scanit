@@ -24,7 +24,7 @@
     "test:vascular-nonlinear": "node --experimental-strip-types scripts/check-vascular-nonlinear.mjs",
     "test:vascular-dispersive": "node --experimental-strip-types scripts/check-vascular-dispersive.mjs",
     "test:vascular-rf-dataset": "node --experimental-strip-types scripts/check-vascular-rf-dataset.mjs",
-    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive && npm run test:vascular-volume && npm run test:vascular-calibrated && npm run test:vascular-dispersive-inverse && npm run test:vascular-harmonic && npm run test:vascular-pulse-volume && npm run test:vascular-tissue-volume && npm run test:vascular-polarized && npm run test:vascular-shape-prior",
+    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive && npm run test:vascular-volume && npm run test:vascular-calibrated && npm run test:vascular-dispersive-inverse && npm run test:vascular-harmonic && npm run test:vascular-pulse-volume && npm run test:vascular-tissue-volume && npm run test:vascular-polarized && npm run test:vascular-shape-prior && npm run test:vascular-connected",
     "test:vascular-volume": "node --experimental-strip-types scripts/check-vascular-volume.mjs",
     "test:vascular-calibrated": "node --experimental-strip-types scripts/check-vascular-calibrated.mjs",
     "test:vascular-dispersive-inverse": "node --experimental-strip-types scripts/check-vascular-dispersive-inverse.mjs",
@@ -37,7 +37,9 @@
     "test:vascular-polarized": "node --experimental-strip-types scripts/check-vascular-polarized.mjs",
     "test:vascular-polarized-acceptance": "node --experimental-strip-types scripts/check-vascular-polarized.mjs --acceptance",
     "test:vascular-shape-prior": "node --experimental-strip-types scripts/check-vascular-shape-prior.mjs",
-    "test:vascular-shape-acceptance": "node --experimental-strip-types scripts/check-vascular-shape-prior.mjs --acceptance"
+    "test:vascular-shape-acceptance": "node --experimental-strip-types scripts/check-vascular-shape-prior.mjs --acceptance",
+    "test:vascular-connected": "node --experimental-strip-types scripts/check-vascular-connected.mjs",
+    "test:vascular-connected-acceptance": "node --experimental-strip-types scripts/check-vascular-connected.mjs --acceptance"
   },
   "dependencies": {
     "expo": "~57.0.8",

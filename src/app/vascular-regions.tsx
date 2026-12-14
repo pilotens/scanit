@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet,Platform } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -27,7 +28,7 @@ export default function RegionalInverseScreen(){
  }
  const last=result?.fit?.history.at(-1);
  return <Screen title="Regional Inverse Lab" subtitle="ScanIt RF Research · syntetiska 3D-fantomer">
- <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><Text style={styles.body}>Jämför enhetliga och regionala materialparametrar, borttagning av en felaktig region samt automatisk sökning på rastret. Exakt lokal riktningsderivata, begränsad regionbas och separat valideringskälla.</Text>
+ <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><AppButton label="Öppna Adaptive Region Lab" secondary onPress={()=>router.push('/vascular-adaptive')} /><Text style={styles.body}>Jämför enhetliga och regionala materialparametrar, borttagning av en felaktig region samt automatisk sökning på rastret. Exakt lokal riktningsderivata, begränsad regionbas och separat valideringskälla.</Text>
  <View style={styles.row}>{modes.map(m=><Pressable disabled={busy} key={m} style={[styles.chip,mode===m&&styles.active]} onPress={()=>{setMode(m);setResult(null);setReveal(false);}}><Text style={styles.body}>{labels[m]}</Text></Pressable>)}</View>
  {Platform.OS==='web'?<AppButton label={busy?'Beräknar…':'Kör syntetiskt experiment'} onPress={run}/>:<Text style={styles.warn}>Beräkningen är begränsad till webb/dator tills mobilprestanda har verifierats.</Text>}
  {!!error&&<Text style={styles.warn}>{error}</Text>}</Card>

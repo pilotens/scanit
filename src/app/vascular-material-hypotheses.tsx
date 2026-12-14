@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet,Platform } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -23,7 +24,7 @@ export default function MaterialHypothesisScreen(){
   }catch(e){setError(e instanceof Error?e.message:'Beräkningsfel');setBusy(false);}},20);
  }
  return <Screen title="Material & Ambiguity Lab" subtitle="ScanIt RF Research · exakt lokal differentiering">
- <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><Text style={styles.body}>Två fördefinierade geometriska hypoteser. En Gauss–Newton-uppdatering per mask skattar två materialparametrar med diskret riktningsderivata. Tränings- och valideringskällor använder åtskilda fysiska antennpar. Inga verkliga mätningar. Geometrin är inte fri.</Text>
+ <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><AppButton label="Öppna Regional Inverse Lab" secondary onPress={()=>router.push('/vascular-regions')} /><Text style={styles.body}>Två fördefinierade geometriska hypoteser. En Gauss–Newton-uppdatering per mask skattar två materialparametrar med diskret riktningsderivata. Tränings- och valideringskällor använder åtskilda fysiska antennpar. Inga verkliga mätningar. Geometrin är inte fri.</Text>
  <View style={styles.row}>{kinds.map(k=><Pressable disabled={busy} key={k} style={[styles.chip,kind===k&&styles.active]} onPress={()=>{setKind(k);setResults(null);setReveal(false);setError('');}}><Text style={styles.body}>{labels[k]}</Text></Pressable>)}</View>
  {Platform.OS==='web'?<AppButton label={busy?'Beräknar…':'Kör syntetisk hypotesjämförelse'} onPress={run}/>:<Text style={styles.warn}>Den tunga jämförelsen är avsiktligt begränsad till webb/dator tills mobilprestanda har verifierats. CLI-test finns i projektet.</Text>}
  {!!error&&<Text style={styles.warn}>{error}</Text>}

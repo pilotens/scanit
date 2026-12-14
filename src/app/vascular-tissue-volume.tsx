@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -22,7 +23,7 @@ export default function TissueVolumeScreen(){
  const metrics=result?assessTissueVolume(result.fit,result.target):null;
  const common=result?commonLatticeDice(result.fit,result.target):null;
  return <Screen title="Heterogeneous 3D Lab" subtitle="ScanIt RF Research · två materialparametrar">
-  <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><Text style={styles.body}>Förenklad 3D-fantom med hud-, fett-, muskel- och lungregioner. Multipla Debye-poler. 45 komplexa observationer vid 0,6/0,8/1 GHz. En iterativ uppdatering; beräkningen är mycket tung och kan blockera gränssnittet. Kör helst på dator.</Text>
+  <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><AppButton label="Öppna Polarization & Information Lab" secondary onPress={()=>router.push('/vascular-polarized')} /><Text style={styles.body}>Förenklad 3D-fantom med hud-, fett-, muskel- och lungregioner. Multipla Debye-poler. 45 komplexa observationer vid 0,6/0,8/1 GHz. En iterativ uppdatering; beräkningen är mycket tung och kan blockera gränssnittet. Kör helst på dator.</Text>
   <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} style={[styles.chip,selected===i&&styles.active]} onPress={()=>{setSelected(i);reset();}}><Text style={styles.body}>{c.label}</Text></Pressable>)}</View>
   <View style={styles.row}>{([8,4] as const).map(s=><Pressable disabled={busy} key={s} style={[styles.chip,spacing===s&&styles.active]} onPress={()=>{setSpacing(s);reset();}}><Text style={styles.body}>{s} mm raster</Text></Pressable>)}</View>
   <View style={styles.row}>{[0,.001,.003].map(n=><Pressable disabled={busy} key={n} style={[styles.chip,noise===n&&styles.active]} onPress={()=>{setNoise(n);reset();}}><Text style={styles.body}>Brus {(100*n).toFixed(1)} %</Text></Pressable>)}</View>

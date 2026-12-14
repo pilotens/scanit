@@ -1,8 +1,8 @@
 // Exact forward-mode directional derivative of the discrete ADE update, away from material clamps.
 // This computes Jv, not a full Jacobian or an adjoint. Synthetic research only.
 import { models } from './debye.js';
-function tangentVolume({steps=800,spacing=4,array='polarized',direction=[],sources=[0]}={}){
- const target=null,collect=false,contrast=[];
+function tangentVolume({steps=800,spacing=4,array='polarized',direction=[],sources=[0],contrast=[]}={}){
+ const target=null,collect=false;
  if(!Array.isArray(direction)||!direction.length||direction.length>729||direction.some(p=>!p||![p.x,p.y,p.z,p.de,p.ds].every(Number.isFinite)||[p.x,p.y,p.z].some(v=>v%spacing!==0||Math.abs(v)>16)||Math.abs(p.de)>20||Math.abs(p.ds)>.8)||new Set(direction.map(p=>[p.x,p.y,p.z].join(','))).size!==direction.length)throw Error('Invalid direction');
  const directions=new Map(direction.map(p=>[[p.x,p.y,p.z].join(','),p]));
  if(!['standard','polarized'].includes(array)||![4,8].includes(spacing)||!Number.isInteger(steps)||steps<800||steps>1200||target!==null&&(!target||![target.x,target.y,target.z,target.r].every(Number.isFinite)||target.r<4||target.r>12||Math.max(Math.abs(target.x),Math.abs(target.y),Math.abs(target.z))+target.r>20||!["blood","heart","bone","fat"].includes(target.material)))throw Error("Invalid tissue volume");
@@ -33,7 +33,7 @@ function tangentVolume({steps=800,spacing=4,array='polarized',direction=[],sourc
  const i=x+y*N+z*plane,xx=pos(x),yy=pos(y),zz=pos(z),m=models[material(xx,yy,zz)];
  const key=[xx,yy,zz].map(v=>spacing*Math.floor((v+spacing/2)/spacing)).join(','),p=patches.get(key);
  const eps=Math.max(1,m.epsInf+(p?.de??0)),sigma=Math.max(0,m.sigma+(p?.ds??0)),g=sigma*112.9409067*dt/2;let sum=0;
- const v=directions.get(key);if(v){if((v.de!==0&&m.epsInf<=1)||(v.ds!==0&&m.sigma<=0))throw Error('Direction touches nondifferentiable material clamp');deps[i]=v.de;dg[i]=v.ds*112.9409067*dt/2;}
+ const v=directions.get(key);if(v){if((v.de!==0&&m.epsInf+(p?.de??0)<=1)||(v.ds!==0&&m.sigma+(p?.ds??0)<=0))throw Error('Direction touches nondifferentiable material clamp');deps[i]=v.de;dg[i]=v.ds*112.9409067*dt/2;}
  for(const pole of m.poles){const k=tau.indexOf(pole.tauNs),v=pole.delta*dt/(2*pole.tauNs+dt);pb[i*np+k]=v;sum+=v;}
  active[i]=m.poles.length?1:0;den[i]=1/(eps+g+sum);a[i]=(eps-g-sum)*den[i];b[i]=S*den[i];
  const edge=Math.min(x,y,z,N-1-x,N-1-y,N-1-z)*dx;damp[i]=Math.exp(-.22*Math.max(0,(16-edge)/16)**3);

@@ -1,6 +1,6 @@
 // Heterogeneous 3D vector ADE phantom. Coarse research grid, not anatomy.
 import { models } from './debye.js';
-function tissueVolume({target=null,collect=false,steps=1000,contrast=[],spacing=8,array='standard'}={}){
+function tissueVolume({target=null,collect=false,steps=1000,contrast=[],spacing=8,array='standard',sources=null}={}){
  if(!['standard','polarized'].includes(array)||![4,8].includes(spacing)||!Number.isInteger(steps)||steps<800||steps>1200||target!==null&&(!target||![target.x,target.y,target.z,target.r].every(Number.isFinite)||target.r<4||target.r>12||Math.max(Math.abs(target.x),Math.abs(target.y),Math.abs(target.z))+target.r>20||!["blood","heart","bone","fat"].includes(target.material)))throw Error("Invalid tissue volume");
  if(!Array.isArray(contrast)||contrast.length>729||contrast.some(p=>!p||![p.x,p.y,p.z,p.de,p.ds].every(Number.isFinite)||[p.x,p.y,p.z].some(v=>v%spacing!==0||Math.abs(v)>16)||Math.abs(p.de)>20||Math.abs(p.ds)>.8)||new Set(contrast.map(p=>[p.x,p.y,p.z].join(','))).size!==contrast.length)throw Error("Invalid contrast patches");
  const patches=new Map(contrast.map(p=>[[p.x,p.y,p.z].join(','),p]));
@@ -19,6 +19,8 @@ function tissueVolume({target=null,collect=false,steps=1000,contrast=[],spacing=
  const sensors=[{x:-28,y:-12,z:-16},{x:28,y:-12,z:-16},{x:0,y:28,z:-16},{x:-28,y:12,z:16},{x:28,y:12,z:16},{x:0,y:-28,z:16}];
  const ports=sensors.map((p,i)=>({...p,site:i,pol:'z'}));
  if(array==='polarized')ports.push({...sensors[2],site:2,pol:'x'},{...sensors[5],site:5,pol:'y'});
+ const selected=sources===null?ports.map((_,i)=>i):sources;
+ if(!Array.isArray(selected)||!selected.length||selected.some(i=>!Number.isInteger(i)||i<0||i>=ports.length)||new Set(selected).size!==selected.length)throw Error('Invalid source subset');
  const ant=ports.map(p=>idx(p.x,p.y,p.z)),grid=[];
  for(let z=-16;z<=16;z+=spacing)for(let y=-16;y<=16;y+=spacing)for(let x=-16;x<=16;x+=spacing)grid.push({x,y,z,i:idx(x,y,z)});
  const a=new Float64Array(n),b=new Float64Array(n),den=new Float64Array(n),damp=new Float64Array(n);
@@ -37,7 +39,7 @@ function tissueVolume({target=null,collect=false,steps=1000,contrast=[],spacing=
  const spec=freqs.map((_,k)=>[wave.reduce((s,v,t)=>s+v*cos[k][t],0),wave.reduce((s,v,t)=>s+v*sin[k][t],0)]);
  const normalize=(r,k)=>{const [sr,si]=spec[k],norm=sr*sr+si*si;if(norm<1e-16)throw Error('Insufficient pulse spectrum');for(let j=0;j<r.length;j+=2){const re=r[j],im=r[j+1];r[j]=(re*sr+im*si)/norm;r[j+1]=(im*sr-re*si)/norm;}};
  const data=freqs.map(()=>[]),fields=freqs.map(()=>[]);let finite=true;
- for(let tx=0;tx<ant.length;tx++){
+ for(const tx of selected){
  const Ex=new Float64Array(n),Ey=new Float64Array(n),Ez=new Float64Array(n),Hx=new Float64Array(n),Hy=new Float64Array(n),Hz=new Float64Array(n),Px=new Float64Array(n*np),Py=new Float64Array(n*np),Pz=new Float64Array(n*np),rec=freqs.map(()=>new Float64Array(ant.length*2)),field=collect?freqs.map(()=>new Float64Array(grid.length*6)):[];
  for(let t=0;t<steps;t++){
   for(let z=0;z<N-1;z++)for(let y=0;y<N-1;y++)for(let x=0;x<N-1;x++){const i=x+y*N+z*plane;
@@ -57,7 +59,7 @@ function tissueVolume({target=null,collect=false,steps=1000,contrast=[],spacing=
  finite=finite&&[Ex,Ey,Ez,Hx,Hy,Hz,Px,Py,Pz].every(v=>v.every(Number.isFinite));
  for(let k=0;k<freqs.length;k++){normalize(rec[k],k);data[k].push(rec[k]);if(collect){normalize(field[k],k);fields[k].push(field[k]);}}
  }
- return {freqs,dx,dt,steps,spacing,array,sensors:ports,ports,grid:grid.map(({x,y,z})=>({x,y,z,material:material(x,y,z)})),data,fields,finite};
+ return {freqs,dx,dt,steps,spacing,array,sources:selected,sensors:ports,ports,grid:grid.map(({x,y,z})=>({x,y,z,material:material(x,y,z)})),data,fields,finite};
 }
 
 export { tissueVolume };

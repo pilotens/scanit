@@ -1,8 +1,8 @@
 // Reduced exact-tangent inversion with disjoint fixed spatial basis regions. Not unrestricted tomography.
 import {tissueVolume} from './tissue-volume.js';
 import {tangentVolume} from './tangent-volume.js';
-function refineRegions(measured,regions,{trainSources=[0],validationSources=[1],iterations=1,ridge=.001}={}){
- if(!measured?.finite||measured.spacing!==4||!Array.isArray(regions)||regions.length<1||regions.length>4||!Number.isInteger(iterations)||iterations<1||iterations>3||!Number.isFinite(ridge)||ridge<.000001||ridge>.1)throw Error("Invalid region inverse");
+function refineRegions(measured,regions,{trainSources=[0],validationSources=[1],iterations=1,ridge=.001,pruneThreshold=0}={}){
+ if(!measured?.finite||measured.spacing!==4||!Array.isArray(regions)||regions.length<1||regions.length>4||!Number.isInteger(iterations)||iterations<1||iterations>3||!Number.isFinite(ridge)||ridge<.000001||ridge>.1||!Number.isFinite(pruneThreshold)||pruneThreshold<0||pruneThreshold>.2)throw Error("Invalid region inverse");
  if(!Array.isArray(trainSources)||!Array.isArray(validationSources)||!Array.isArray(measured.sources)||!Array.isArray(measured.ports))throw Error("Invalid source split");
  const all=[...trainSources,...validationSources];
  if(!trainSources.length||!validationSources.length||new Set(all).size!==all.length||all.some(i=>!Number.isInteger(i)||!measured.sources.includes(i)||!measured.ports[i]))throw Error("Invalid disjoint source split");
@@ -55,6 +55,23 @@ function refineRegions(measured,regions,{trainSources=[0],validationSources=[1],
   }
   if(!improved)break;
  }
- return {reason:history.length===1?"no-improvement":history.at(-1).validationFit<history[0].validationFit?"validation-degraded":"experimental-refinement",regions:report(x),cells:pack(x),history,diagnostics,trainSources,validationSources};
+ // Propose deletion based on training-fitted amplitudes, then verify with a fresh forward solve.
+ const magnitudes=basis.map((_,i)=>Math.hypot(x[2*i]/10,x[2*i+1]/10)),max=Math.max(...magnitudes);
+ let pruning={removed:[],proposed:[],accepted:false};
+ if(pruneThreshold>0&&max>0){
+  const indices=magnitudes.flatMap((v,i)=>v<pruneThreshold*max?[i]:[]);
+  if(indices.length&&indices.length<basis.length){
+   const next=x.slice();for(const i of indices){next[2*i]=0;next[2*i+1]=0;}
+   const proposed=indices.map(i=>basis[i].id);pruning={removed:[],proposed,accepted:false};
+   const candidate=tissueVolume({...opts,sources:all,contrast:pack(next)}),err=loss(y,extract(candidate,trainSources));
+   // Absolute increase at most 0.1% of uncorrected training squared residual.
+   if(candidate.finite&&err<=tr+.001*b0){
+    x=next;tr=err;he=loss(v,extract(candidate,validationSources));
+    pruning={removed:proposed,proposed,accepted:true};
+    history.push({iteration:history.at(-1).iteration+1,regions:report(x),trainFit:1-tr/b0,validationFit:1-he/Math.max(h0,1e-30)});
+   }
+  }
+ }
+ return {pruning,reason:history.length===1?"no-improvement":history.at(-1).validationFit<history[0].validationFit?"validation-degraded":"experimental-refinement",regions:report(x),cells:pack(x).filter(p=>p.de!==0||p.ds!==0),history,diagnostics,trainSources,validationSources};
 }
 export {refineRegions};

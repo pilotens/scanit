@@ -1,7 +1,7 @@
 // Heterogeneous 3D vector ADE phantom. Coarse research grid, not anatomy.
 import { models } from './debye.js';
-function tissueVolume({target=null,collect=false,steps=1000,contrast=[],spacing=8}={}){
- if(![4,8].includes(spacing)||!Number.isInteger(steps)||steps<800||steps>1200||target!==null&&(!target||![target.x,target.y,target.z,target.r].every(Number.isFinite)||target.r<4||target.r>12||Math.max(Math.abs(target.x),Math.abs(target.y),Math.abs(target.z))+target.r>20||!["blood","heart","bone","fat"].includes(target.material)))throw Error("Invalid tissue volume");
+function tissueVolume({target=null,collect=false,steps=1000,contrast=[],spacing=8,array='standard'}={}){
+ if(!['standard','polarized'].includes(array)||![4,8].includes(spacing)||!Number.isInteger(steps)||steps<800||steps>1200||target!==null&&(!target||![target.x,target.y,target.z,target.r].every(Number.isFinite)||target.r<4||target.r>12||Math.max(Math.abs(target.x),Math.abs(target.y),Math.abs(target.z))+target.r>20||!["blood","heart","bone","fat"].includes(target.material)))throw Error("Invalid tissue volume");
  if(!Array.isArray(contrast)||contrast.length>729||contrast.some(p=>!p||![p.x,p.y,p.z,p.de,p.ds].every(Number.isFinite)||[p.x,p.y,p.z].some(v=>v%spacing!==0||Math.abs(v)>16)||Math.abs(p.de)>20||Math.abs(p.ds)>.8)||new Set(contrast.map(p=>[p.x,p.y,p.z].join(','))).size!==contrast.length)throw Error("Invalid contrast patches");
  const patches=new Map(contrast.map(p=>[[p.x,p.y,p.z].join(','),p]));
  const freqs=[.6,.8,1];
@@ -17,7 +17,9 @@ function tissueVolume({target=null,collect=false,steps=1000,contrast=[],spacing=
  const N=22,dx=4,dt=.006,S=299.792458*dt/dx,n=N**3,plane=N*N;
  const pos=i=>4*i-44,idx=(x,y,z)=>Math.round((x+44)/4)+N*Math.round((y+44)/4)+plane*Math.round((z+44)/4);
  const sensors=[{x:-28,y:-12,z:-16},{x:28,y:-12,z:-16},{x:0,y:28,z:-16},{x:-28,y:12,z:16},{x:28,y:12,z:16},{x:0,y:-28,z:16}];
- const ant=sensors.map(p=>idx(p.x,p.y,p.z)),grid=[];
+ const ports=sensors.map((p,i)=>({...p,site:i,pol:'z'}));
+ if(array==='polarized')ports.push({...sensors[2],site:2,pol:'x'},{...sensors[5],site:5,pol:'y'});
+ const ant=ports.map(p=>idx(p.x,p.y,p.z)),grid=[];
  for(let z=-16;z<=16;z+=spacing)for(let y=-16;y<=16;y+=spacing)for(let x=-16;x<=16;x+=spacing)grid.push({x,y,z,i:idx(x,y,z)});
  const a=new Float64Array(n),b=new Float64Array(n),den=new Float64Array(n),damp=new Float64Array(n);
  const tau=[...new Set(Object.values(models).flatMap(m=>m.poles.map(p=>p.tauNs)))].sort((a,b)=>a-b),np=tau.length;
@@ -48,14 +50,14 @@ function tissueVolume({target=null,collect=false,steps=1000,contrast=[],spacing=
    {const old=Ey[i],off=i*np;let term=0;if(active[i])for(let k=0;k<np;k++)if(pb[off+k])term+=(1-pa[k])*Py[off+k];const next=a[i]*old+b[i]*(Hx[i]-Hx[i-plane]-Hz[i]+Hz[i-1])+den[i]*term;if(active[i])for(let k=0;k<np;k++)if(pb[off+k])Py[off+k]=(pa[k]*Py[off+k]+pb[off+k]*(next+old))*damp[i];Ey[i]=next*damp[i];}
    {const old=Ez[i],off=i*np;let term=0;if(active[i])for(let k=0;k<np;k++)if(pb[off+k])term+=(1-pa[k])*Pz[off+k];const next=a[i]*old+b[i]*(Hy[i]-Hy[i-1]-Hx[i]+Hx[i-N])+den[i]*term;if(active[i])for(let k=0;k<np;k++)if(pb[off+k])Pz[off+k]=(pa[k]*Pz[off+k]+pb[off+k]*(next+old))*damp[i];Ez[i]=next*damp[i];}
   }
-  Ez[ant[tx]]+=wave[t];
-  for(let k=0;k<freqs.length;k++){const cc=cos[k][t],ss=sin[k][t],r=rec[k];for(let j=0;j<ant.length;j++){const v=Ez[ant[j]];r[2*j]+=v*cc;r[2*j+1]+=v*ss;}if(collect){const r=field[k];for(let j=0;j<grid.length;j++){const i=grid[j].i,off=6*j;r[off]+=Ex[i]*cc;r[off+1]+=Ex[i]*ss;r[off+2]+=Ey[i]*cc;r[off+3]+=Ey[i]*ss;r[off+4]+=Ez[i]*cc;r[off+5]+=Ez[i]*ss;}}}
+  const source=ports[tx].pol==='x'?Ex:ports[tx].pol==='y'?Ey:Ez;source[ant[tx]]+=wave[t];
+  for(let k=0;k<freqs.length;k++){const cc=cos[k][t],ss=sin[k][t],r=rec[k];for(let j=0;j<ant.length;j++){const v=(ports[j].pol==='x'?Ex:ports[j].pol==='y'?Ey:Ez)[ant[j]];r[2*j]+=v*cc;r[2*j+1]+=v*ss;}if(collect){const r=field[k];for(let j=0;j<grid.length;j++){const i=grid[j].i,off=6*j;r[off]+=Ex[i]*cc;r[off+1]+=Ex[i]*ss;r[off+2]+=Ey[i]*cc;r[off+3]+=Ey[i]*ss;r[off+4]+=Ez[i]*cc;r[off+5]+=Ez[i]*ss;}}}
 
  }
  finite=finite&&[Ex,Ey,Ez,Hx,Hy,Hz,Px,Py,Pz].every(v=>v.every(Number.isFinite));
  for(let k=0;k<freqs.length;k++){normalize(rec[k],k);data[k].push(rec[k]);if(collect){normalize(field[k],k);fields[k].push(field[k]);}}
  }
- return {freqs,dx,dt,steps,spacing,sensors,grid:grid.map(({x,y,z})=>({x,y,z,material:material(x,y,z)})),data,fields,finite};
+ return {freqs,dx,dt,steps,spacing,array,sensors:ports,ports,grid:grid.map(({x,y,z})=>({x,y,z,material:material(x,y,z)})),data,fields,finite};
 }
 
 export { tissueVolume };

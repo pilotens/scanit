@@ -41,7 +41,7 @@
     {
       "id": "full-exact-inversion",
       "status": "incomplete",
-      "evidence": "Exact Jv integrated only for two shared material parameters in fixed masks; no full-volume exact inverse."
+      "evidence": "Exact Jv integrated for up to four fixed regions and automatic single/pair seeds; automatic weaker target missed (Dice .5), rejected by validation. Full-volume exact inverse incomplete."
     },
     {
       "id": "external-3d-numerical-benchmark",

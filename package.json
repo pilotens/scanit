@@ -24,7 +24,8 @@
     "test:vascular-nonlinear": "node --experimental-strip-types scripts/check-vascular-nonlinear.mjs",
     "test:vascular-dispersive": "node --experimental-strip-types scripts/check-vascular-dispersive.mjs",
     "test:vascular-rf-dataset": "node --experimental-strip-types scripts/check-vascular-rf-dataset.mjs",
-    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive"
+    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive && npm run test:vascular-volume",
+    "test:vascular-volume": "node --experimental-strip-types scripts/check-vascular-volume.mjs"
   },
   "dependencies": {
     "expo": "~57.0.8",

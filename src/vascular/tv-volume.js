@@ -1,7 +1,7 @@
 // Joint vector total variation and central-difference derivative diagnostics. Synthetic research only.
 import { buildPortSystem } from './polarized-volume.js';
 function fitTV(ref,scan,{mode="polarized",tv=.025,ridge=.005,iterations=400}={}){
- if(!scan.finite||ref.array!==scan.array||ref.steps!==scan.steps||ref.freqs.join()!==scan.freqs.join()||JSON.stringify(ref.ports)!==JSON.stringify(scan.ports)||!Number.isFinite(tv)||tv<0||tv>.2||!Number.isFinite(ridge)||ridge<0||ridge>.1||!Number.isInteger(iterations)||iterations<50||iterations>800)throw Error("Invalid TV configuration");
+ if(!Array.isArray(scan.sources)||scan.sources.length!==scan.ports.length||scan.sources.some((q,i)=>q!==i)||!scan.finite||ref.array!==scan.array||ref.steps!==scan.steps||ref.freqs.join()!==scan.freqs.join()||JSON.stringify(ref.ports)!==JSON.stringify(scan.ports)||!Number.isFinite(tv)||tv<0||tv>.2||!Number.isFinite(ridge)||ridge<0||ridge>.1||!Number.isInteger(iterations)||iterations<50||iterations>800)throw Error("Invalid TV configuration");
  const s=buildPortSystem(ref,mode),{channels,train,held,cols,baseline,grid}=s,n=grid.length,dim=2*n,m=train.length;
  const y=channels.flatMap(({k,a,b})=>[scan.data[k][a][2*b],scan.data[k][a][2*b+1]]).map((v,i)=>v-baseline[i]);
  const relative=Math.hypot(...y)/Math.max(1e-30,Math.hypot(...baseline));
@@ -34,7 +34,7 @@ function fitTV(ref,scan,{mode="polarized",tv=.025,ridge=.005,iterations=400}={})
 
 function derivativeComparison(ref,plus,minus,{point,de,ds,mode="polarized"}){
  if(![de,ds].every(Number.isFinite)||(!de&&!ds)||!point||![point.x,point.y,point.z].every(Number.isFinite))throw Error("Invalid probe");
- for(const v of [plus,minus])if(!v.finite||ref.array!==v.array||ref.steps!==v.steps||ref.freqs.join()!==v.freqs.join()||JSON.stringify(ref.ports)!==JSON.stringify(v.ports))throw Error("Incompatible perturbation");
+ for(const v of [plus,minus])if(!Array.isArray(v.sources)||v.sources.length!==v.ports.length||v.sources.some((q,i)=>q!==i)||!v.finite||ref.array!==v.array||ref.steps!==v.steps||ref.freqs.join()!==v.freqs.join()||JSON.stringify(ref.ports)!==JSON.stringify(v.ports))throw Error("Incompatible perturbation");
  const s=buildPortSystem(ref,mode),i=s.grid.findIndex(p=>p.x===point.x&&p.y===point.y&&p.z===point.z),n=s.grid.length;if(i<0)throw Error("Probe outside lattice");
  let e=0,b=0,power=0,dot=0,nonlinear=0;
  const numerical=[],approx=[];

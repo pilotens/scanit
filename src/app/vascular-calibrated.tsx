@@ -8,7 +8,7 @@ export default function CalibratedScreen(){
  const [raw,setRaw]=useState(''),[result,setResult]=useState<CalibratedResult|null>(null),[error,setError]=useState(''),[slice,setSlice]=useState(0);
  function evaluate(){
   setError('');setResult(null);
-  try{if(raw.length>1500000)throw Error('Use desktop CLI for larger input');const p=JSON.parse(raw);const r=calibratedImage(p.scan,p.library);setResult(r);const peak=[...r.cells].sort((a,b)=>b.value-a.value)[0];setSlice(peak.z);}catch(e){setError(e instanceof Error?e.message:'Ogiltig indata');}
+  try{if(raw.length>1500000)throw Error('Use desktop CLI for larger input');const p=JSON.parse(raw);const r=calibratedImage(p.scan,p.library);setResult(r);const peak=[...r.cells].sort((a,b)=>b.value-a.value)[0];setSlice(peak?.z??0);}catch(e){setError(e instanceof Error?e.message:'Ogiltig indata');}
  }
  function fixture(kind:'target'|'double'|'null'|'unknown'){const {scan,library}=calibrationFixture(kind);setRaw(JSON.stringify({scan,library}));setResult(null);setError('');}
  const slices=result?[...new Set(result.cells.map(p=>p.z))].sort((a,b)=>a-b):[];

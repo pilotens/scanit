@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
+import { topology } from '@/vascular/topology';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -7,9 +8,9 @@ import { simulate, recover, assess, thickness, truthCells, type Scenario, type G
 
 const scenarios: {label:string;value:Scenario}[]=[{label:'A',value:'straight'},{label:'B',value:'wide'},{label:'C',value:'branch'},{label:'D',value:'deep'},{label:'Kontroll',value:'none'}];
 const depths=Array.from({length:25},(_,i)=>6+i*3);
-const modes=['mean','pulse','mask'] as const;
+const modes=['mean','pulse','mask','skeleton'] as const;
 type Mode=typeof modes[number];
-const modeLabels:Record<Mode,string>={mean:'Medelkontrast',pulse:'Pulsdifferens',mask:'Segmentering'};
+const modeLabels:Record<Mode,string>={mean:'Medelkontrast',pulse:'Pulsdifferens',mask:'Segmentering',skeleton:'Centrumlinje'};
 function shade(v:number){
   const n=Math.max(0,Math.min(1,v));
   return 'rgb('+Math.round(15+235*n*n)+','+Math.round(25+185*n)+','+Math.round(45+50*n)+')';
@@ -30,13 +31,16 @@ export default function GeometryScreen(){
     try{setRun({scenario,result:recover(simulate(scenario,noise,seed,mismatch))});}
     catch(e){setError(e instanceof Error?e.message:'Rekonstruktionen misslyckades');}
   }
+  const graph=useMemo(()=>run?topology(run.result.cells):null,[run]);
+  const graphKeys=useMemo(()=>new Set(graph?.points.map(p=>p.x+':'+p.z)??[]),[graph]);
+  const endKeys=useMemo(()=>new Set(graph?.ends.map(p=>p.x+':'+p.z)??[]),[graph]);
   const metrics=run&&reveal?assess(run.scenario,run.result):null;
   const truth=run&&reveal?truthCells(run.scenario):null;
   const width=run&&probe?thickness(run.result,probe.x,probe.z):null;
   const mask=run?.result.cells.filter(c=>c.mask)??[];
   const minDepth=mask.length?Math.min(...mask.map(c=>c.z)):null;
   const maxDepth=mask.length?Math.max(...mask.map(c=>c.z)):null;
-  return <Screen title="Vascular Geometry" subtitle="ScanIt RF Lab v0.2 · syntetisk 2D-rekonstruktion">
+  return <Screen title="Vascular Geometry" subtitle="ScanIt RF Lab v0.3 · syntetisk 2D-rekonstruktion">
     <Card>
       <Text style={styles.warn}>SIMULERING · ingen fysisk RF-skanner</Text>
       <Text style={styles.body}>Modeller av rörformade kontraster med två radietillstånd (±8 %). Ingen anatomisk eller diagnostisk bild. Beräkningen kan tillfälligt blockera gränssnittet på långsammare enheter.</Text>
@@ -61,12 +65,22 @@ export default function GeometryScreen(){
           {run.result.cells.filter(c=>c.z===z).map(c=>{
             const v=mode==='mask'?Number(c.mask):mode==='mean'?c.mean/Math.max(run.result.peak,1e-12):c.pulse/Math.max(run.result.pulsePeak,1e-12);
             const selected=probe?.x===c.x&&probe?.z===c.z;
-            return <Pressable key={c.x} onPress={()=>setProbe({x:c.x,z:c.z})} style={[styles.pixel,{backgroundColor:shade(v)},selected&&styles.selected]} />;
+            const key=c.x+':'+c.z;
+            const color=mode==='skeleton'?(endKeys.has(key)?'#ffd27a':graphKeys.has(key)?'#50e0c3':c.mask?'#284457':'#0f192d'):shade(v);
+            return <Pressable key={c.x} onPress={()=>setProbe({x:c.x,z:c.z})} style={[styles.pixel,{backgroundColor:color},selected&&styles.selected]} />;
           })}
         </View>)}
       </View>
       <Text style={styles.body}>Signalpassning: {(100*run.result.quality).toFixed(1)} % · pulsdifferens: {(100*run.result.pulseQuality).toFixed(1)} %. Inte träffsäkerhet, konfidens eller diagnostik.</Text>
       <Text style={styles.body}>Segmenterad utbredning i djup: {minDepth===null?'—':minDepth+'–'+maxDepth+' mm'}. Area: {mask.length*9} mm².</Text>
+      {graph&&<View>
+        <Text style={styles.heading}>Centrumlinje och topologi</Text>
+        <Text style={styles.body}>Komponenter i mask: {graph.maskComponents} · i centrumlinje: {graph.skeletonComponents} · ändpunkter: {graph.ends.length} · förgreningskluster: {graph.junctions.length} · oberoende cykler: {graph.cycleRank}.</Text>
+        <Text style={styles.body}>Centrumlinjens totala graflängd: {graph.length.toFixed(1)} mm. Inkluderar eventuella falska grenar och loopar.</Text>
+        <Text style={styles.body}>Ekvivalent diameter (rak kapselmodell): {graph.width===null?'avstår – modellen är inte tillämplig':graph.width.toFixed(1)+' mm'}. Ej lokal diameter eller medicinsk mätning.</Text>
+        {graph.cycleRank>0&&<Text style={styles.warn}>Centrumlinjen innehåller en loop. Topologin kan vara felaktig.</Text>}
+        {mode==='skeleton'&&<Text style={styles.body}>Turkos: centrumlinje. Gul: ändpunkt. Dämpad blå: segmenterad mask.</Text>}
+      </View>}
       {probe&&<Text style={styles.body}>Vald pixel: x {probe.x} mm, z {probe.z} mm. Lokal masktjocklek: {width===null?'ej skattningsbar':width.toFixed(1)+' mm'}. Detta är diameterproxy för en inskriven cirkel, inte en validerad kärldiameter.</Text>}
       <AppButton label={reveal?'Dölj facit':'Visa facit och felmått'} secondary onPress={()=>setReveal(v=>!v)}/>
       {metrics&&truth&&<>

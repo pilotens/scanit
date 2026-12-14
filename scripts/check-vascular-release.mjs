@@ -2,8 +2,8 @@ import {readFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 const manifest=JSON.parse(readFileSync(new URL('../docs/vascular-release-gates.json',import.meta.url),'utf8'));
 const geometry=process.argv.includes('--run-geometry'),json=process.argv.includes('--json');
-if(manifest.schema!=='scanit.rf.release-gates.v1'||!Array.isArray(manifest.gates)||manifest.gates.length!==12||new Set(manifest.gates.map(g=>g.id)).size!==12)throw Error('Invalid release gate manifest');
-const allowed=new Set(['test:vascular-geometry-acceptance','test:vascular-volume-acceptance','test:vascular-tissue-volume-acceptance','test:vascular-polarized-acceptance','test:vascular-shape-acceptance','test:vascular-connected-acceptance']);
+if(manifest.schema!=='scanit.rf.release-gates.v1'||!Array.isArray(manifest.gates)||manifest.gates.length!==13||new Set(manifest.gates.map(g=>g.id)).size!==13)throw Error('Invalid release gate manifest');
+const allowed=new Set(['test:vascular-geometry-acceptance','test:vascular-volume-acceptance','test:vascular-tissue-volume-acceptance','test:vascular-polarized-acceptance','test:vascular-shape-acceptance','test:vascular-connected-acceptance','test:vascular-adaptive-acceptance']);
 const rows=manifest.gates.map(g=>{
  if(!['failed','incomplete','not-run','passed'].includes(g.status)||typeof g.evidence!=='string'||!g.evidence.trim())throw Error('Invalid gate');
  if(!geometry||!g.command)return {...g,execution:'not-run-in-this-command'};

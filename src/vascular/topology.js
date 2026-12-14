@@ -13,7 +13,7 @@ function topology(cells){
  // Remove short terminal spurs only when they end at an actual junction.
  let pruned=0;for(let pass=0;pass<8;pass++){let removed=false;for(let i=0;i<N;i++){if(!sk[i]||neighbors(i,sk).length!==1)continue;let prev=-1,cur=i,len=0,path=[];while(true){const ns=neighbors(cur,sk),next=ns.filter(j=>j!==prev);if(cur!==i&&ns.length!==2){if(ns.length>=3&&len<=6){for(const k of path)sk[k]=0;pruned+=path.length;removed=true;}break;}if(next.length!==1)break;path.push(cur);len+=distance(cur,next[0]);prev=cur;cur=next[0];if(len>6)break;}}if(!removed)break;}
  const mc=components(mask),sc=components(sk),points=[],ends=[],junctionMask=new Uint8Array(N);
- let length=0;for(let i=0;i<N;i++){if(!sk[i])continue;const ns=neighbors(i,sk),p={x:cells[i].x,z:cells[i].z};points.push(p);if(ns.length===1)ends.push(p);if(ns.length>=3)junctionMask[i]=1;for(const j of ns)if(j>i)length+=distance(i,j);}
+ let length=0,edgeCount=0;for(let i=0;i<N;i++){if(!sk[i])continue;const ns=neighbors(i,sk),p={x:cells[i].x,z:cells[i].z};points.push(p);if(ns.length===1)ends.push(p);if(ns.length>=3)junctionMask[i]=1;for(const j of ns)if(j>i){length+=distance(i,j);edgeCount++;}}
  const junctions=components(junctionMask).map(c=>({x:c.reduce((s,i)=>s+cells[i].x,0)/c.length,z:c.reduce((s,i)=>s+cells[i].z,0)/c.length}));
  const area=mc.reduce((s,c)=>s+c.length*9,0);
  let width=null,extent=null,axisRatio=null;
@@ -28,6 +28,7 @@ function topology(cells){
  const q=1-Math.PI/4,disc=extent*extent-4*q*area;
  if(axisRatio>=2&&disc>=0){const d=2*area/(extent+Math.sqrt(disc));if(d<=extent)width=d;}
  }
- return {points,ends,junctions,maskComponents:mc.length,skeletonComponents:sc.length,largestMaskFraction:area?mc[0].length*9/area:0,length,area,width,extent,axisRatio,pruned};
+ const cycleRank=edgeCount-points.length+sc.length;
+ return {points,ends,junctions,cycleRank,maskComponents:mc.length,skeletonComponents:sc.length,largestMaskFraction:area?mc[0].length*9/area:0,length,area,width,extent,axisRatio,pruned};
 }
 export { topology };

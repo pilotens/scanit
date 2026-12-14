@@ -137,3 +137,28 @@ All four pass signal gates but fail geometry (Dice >= .8 and maximum error <=4 m
 Off-grid target exploratory group sparsity (polarized): coefficient .025 gives Dice .7037, held-out explained energy .9175; coefficient .075 gives Dice .7273, held-out .9008. Both peak error 5.916 mm. Default retained L2, no selection on truth for production. Group sparsity is a separate user-selectable option. A small numerical perturbation at (0,0,0), de=.1, ds=.001 S/m compared with approximate complex Jacobian across 78 observations: relative prediction error .15283, signed coherence .98880, norm ratio 1.02174. Only one location, step size and combined perturbation; approximate Jacobian requires further validation. No exact Jacobian or independent 3D Maxwell verification.
 
 App: Heterogeneous 3D Lab > Polarization & Information Lab. New regression and separate acceptance command (`npm run test:vascular-polarized`, `npm run test:vascular-polarized-acceptance`). New CI job configured. Standalone core results executed; entire latest suite and native performance not yet verified. No actual RF data, no patient imaging. Geometry and physical acceptance remain failed/unverified.
+
+
+## Shape priors, total variation and central-difference verification
+Verified previous commit 57c12efcf6dc58d4c033edf0cdb0210895d9f187: RF Research CI 49377205474 and Mobile CI 49377206885 both passed.
+
+Central finite differences at (0,0,0), de=0.1 and ds=0.001 S/m with 800 time steps and polarized 78-observation setup: compare half difference of plus/minus FDTD runs to approximate scaled Jacobian. Relative error 0.152676, coherence 0.988813, predicted/observed norm 1.021384, even residual (average of +/- relative to baseline, normalized by odd response) .000511. Small nonlinear remainder in this probe; central differencing does not resolve the approximate Jacobian error. This verifies one combined direction only; no adjoint-state solver or full exact Jacobian implemented.
+
+Vector edge total variation: Chambolle-Pock style primal-dual iteration, scaled L2 fidelity and ridge, joint TV of the two scaled coefficients on nearest-neighbor edges, bounded coefficients; 400 iterations, TV weight relative to initial gradient. Fixed 4 mm lattice, 78 complex observations; same physical site-pair holdout. Exploratory off-grid target (-3,5,-5), radius 7:
+| TV setting | Peak error mm | Common Dice | Held-out explained energy |
+|---|---:|---:|---:|
+| .01 | 5.916 | .6154 | .9432 |
+| .025 | 8.660 | .5882 | .9332 |
+| .075 | 7.681 | .5000 | .8528 |
+No general improvement. L2 remains baseline.
+
+Separate compact-volume search explicitly assumes exactly one sphere of uniform signed material contrast. Candidate centers are 4 mm grid points, radii [4,6,8,10,12] mm, fit two bounded material coefficients with regularized quadratic optimization on training channels only. Holdout and competing candidate objective checks are exploratory; not a confidence guarantee. No supplied target center or radius, but strong sphere prior. Not free-form imaging.
+| Test | Center error mm | Common Dice | Held-out explained energy |
+|---|---:|---:|---:|
+| Central blood-like sphere | 0 | 1 | .98116 |
+| Off-grid blood-like sphere | 1.732 | .82051 | .94270 |
+| Elongated patch contrast (12,4,4 mm semiaxes) | 0 | .19565 | .97344 |
+| Clean reference | — | — | abstains |
+Both known development sphere targets pass unchanged engineering targets; elongated shape fails despite accepted fit. The elongated contrast uses additive material patches rather than a full tissue replacement. This is a deliberately mismatched model-class test. No physical independence, no generalization evidence, no real data, no anatomy. Do not select sphere prior as general scanner default.
+
+TV and separate sphere comparison added to Polarization & Information Lab. Regression command `npm run test:vascular-shape-prior`; strict out-of-model geometry test `npm run test:vascular-shape-acceptance` exits nonzero when geometry fails. Core standalone experiments executed; combined new CI and native testing not yet verified. Next technical gates: exact discrete tangent/adjoint verification across locations, model-class uncertainty, independent blind shapes, physical phantom validation. Human or clinical use remains out of scope.

@@ -24,12 +24,14 @@
     "test:vascular-nonlinear": "node --experimental-strip-types scripts/check-vascular-nonlinear.mjs",
     "test:vascular-dispersive": "node --experimental-strip-types scripts/check-vascular-dispersive.mjs",
     "test:vascular-rf-dataset": "node --experimental-strip-types scripts/check-vascular-rf-dataset.mjs",
-    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive && npm run test:vascular-volume && npm run test:vascular-calibrated && npm run test:vascular-dispersive-inverse && npm run test:vascular-harmonic",
+    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive && npm run test:vascular-volume && npm run test:vascular-calibrated && npm run test:vascular-dispersive-inverse && npm run test:vascular-harmonic && npm run test:vascular-pulse-volume",
     "test:vascular-volume": "node --experimental-strip-types scripts/check-vascular-volume.mjs",
     "test:vascular-calibrated": "node --experimental-strip-types scripts/check-vascular-calibrated.mjs",
     "test:vascular-dispersive-inverse": "node --experimental-strip-types scripts/check-vascular-dispersive-inverse.mjs",
     "test:vascular-harmonic": "node --experimental-strip-types scripts/check-vascular-harmonic.mjs",
-    "test:vascular-geometry-acceptance": "node --experimental-strip-types scripts/check-vascular-harmonic.mjs --acceptance"
+    "test:vascular-geometry-acceptance": "node --experimental-strip-types scripts/check-vascular-harmonic.mjs --acceptance",
+    "test:vascular-pulse-volume": "node --experimental-strip-types scripts/check-vascular-pulse-volume.mjs",
+    "test:vascular-volume-acceptance": "node --experimental-strip-types scripts/check-vascular-pulse-volume.mjs --acceptance"
   },
   "dependencies": {
     "expo": "~57.0.8",

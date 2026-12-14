@@ -1,4 +1,5 @@
 import { useState,useRef } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -41,6 +42,7 @@ export default function TomographyScreen(){
  }
  return <Screen title="Multi-target RF Lab" subtitle="ScanIt Vascular v0.5 · syntetisk inversion">
   <Card><Text style={styles.warn}>FORSKNINGSSIMULERING · ingen fysisk RF-sensor</Text>
+   <AppButton label="Öppna Tissue Simulation Lab v0.6" secondary onPress={()=>router.push('/vascular-tissue')} />
    <Text style={styles.body}>Iterativ positiv gles rekonstruktion av flera kontraster. Frekvensdelning används för att kontrollera stabilitet, inte som oberoende validering. Beräkningen kan blockera gränssnittet; använd dator för tunga tester.</Text>
    <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} onPress={()=>{setSelected(i);setResult(null);setReveal(false);}} style={[styles.chip,selected===i&&styles.active]}><Text style={styles.chipText}>{c.label}</Text></Pressable>)}</View>
    <AppButton label={busy?'Beräknar…':'Kör iterativ RF-rekonstruktion'} onPress={run}/>

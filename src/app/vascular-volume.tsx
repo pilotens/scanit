@@ -1,4 +1,5 @@
 import { useState,useRef } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -28,7 +29,7 @@ export default function VolumeScreen(){
   setTimeout(()=>{try{const pulse=dispersiveRun(),tone=dispersiveRun({mode:'tone'}),frozen=dispersiveRun({mode:'tone',frozen:true});if(!pulse.finite||!tone.finite||!frozen.finite)throw Error('Icke-finita fält');setDisp({pulse,pulseTone:relativeDifference(transfer(pulse,1),transfer(tone,1)),toneFrozen:relativeDifference(transfer(tone,1),transfer(frozen,1))});}catch(e){setError(e instanceof Error?e.message:'Beräkningsfel');}finally{setBusy(false);}},50);
  }
  return <Screen title="Volume & Wave Lab" subtitle="ScanIt RF Research · separata numeriska prototyper">
-  <Card><Text style={styles.warn}>FORSKNING – INGEN KROPPSSKANNING</Text><Text style={styles.body}>3D vektorfält (sex komponenter) i en homogen syntetisk fantom. 22³ celler, 4 mm framåtraster, 125 rekonstruktionsvoxlar, 6 virtuella antenner. Inga anatomiska vävnader i denna 3D-modell. Tunga beräkningar kan blockera gränssnittet; använd dator.</Text>
+  <Card><Text style={styles.warn}>FORSKNING – INGEN KROPPSSKANNING</Text><AppButton label="Öppna Dispersive 3D Lab" secondary onPress={()=>router.push('/vascular-pulse-volume')} /><Text style={styles.body}>3D vektorfält (sex komponenter) i en homogen syntetisk fantom. 22³ celler, 4 mm framåtraster, 125 rekonstruktionsvoxlar, 6 virtuella antenner. Inga anatomiska vävnader i denna 3D-modell. Tunga beräkningar kan blockera gränssnittet; använd dator.</Text>
    <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} onPress={()=>{setSelected(i);setResult(null);setReveal(false);}} style={[styles.chip,selected===i&&styles.active]}><Text style={styles.chipText}>{c.label}</Text></Pressable>)}</View>
    <AppButton label={busy?'Beräknar…':'Kör 3D-fantomrekonstruktion'} onPress={run}/>
    {!!error&&<Text style={styles.warn}>{error}</Text>}
@@ -50,7 +51,7 @@ export default function VolumeScreen(){
     {disp.pulse.traces.map((trace,i)=>{const max=Math.max(1e-12,...trace.map(Math.abs));return <View key={i} style={styles.trace}>{Array.from({length:64},(_,j)=>{const v=trace[Math.min(trace.length-1,Math.floor(j*trace.length/64))]??0;return <View key={j} style={[styles.traceBar,{height:Math.max(1,Math.abs(v)/max*52),backgroundColor:v<0?'#517ca5':'#3aa38e'}]}/>;})}</View>})}
    </>}
   </Card>
-  <Card><Text style={styles.heading}>Begränsningar</Text><Text style={styles.body}>3D-prototypen använder en homogen modell, enkel dämpningsrand, fasta material och linjär rekonstruktion. Dispersiv vågmotor är separat i 2D; de är ännu inte integrerade. Ingen verifierad rumslig konvergens eller fysisk mätning. Ingen medicinsk användning.</Text></Card>
+  <Card><Text style={styles.heading}>Begränsningar</Text><Text style={styles.body}>3D-prototypen använder en homogen modell, enkel dämpningsrand, fasta material och linjär rekonstruktion. En separat dispersiv 3D-prototyp finns i Dispersive 3D Lab. Ingen verifierad rumslig konvergens eller fysisk mätning. Ingen medicinsk användning.</Text></Card>
  </Screen>;
 }
 const styles=StyleSheet.create({warn:{fontSize:13,fontWeight:'800',color:'#9a3412'},heading:{fontSize:15,fontWeight:'700',color:'#142b37'},body:{fontSize:13,lineHeight:20,color:'#475569'},row:{flexDirection:'row',flexWrap:'wrap',gap:6},chip:{padding:10,borderRadius:8,borderWidth:1,borderColor:'#b9c9d2',backgroundColor:'#edf2f7'},active:{backgroundColor:'#b3e4de',borderColor:'#14776f'},chipText:{color:'#142b37',fontWeight:'600'},map:{backgroundColor:'#0f192d',padding:2,marginVertical:8},mapRow:{flexDirection:'row'},pixel:{flex:1,aspectRatio:1},peak:{borderColor:'#fff',borderWidth:2},trace:{height:56,flexDirection:'row',alignItems:'center',backgroundColor:'#edf2f7'},traceBar:{flex:1}});

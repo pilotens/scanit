@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "mvp:check": "node scripts/mvp-check.mjs && npm run test:exports && npm run test:wake && npm run test:vascular && npm run test:vascular-geometry && npm run test:vascular-topology && npm run test:vascular-fdtd && npm run test:vascular-fullwave && npm run test:vascular-tomography && npm run test:vascular-rf-dataset && npm run test:vascular-calibrated",
+    "mvp:check": "node scripts/mvp-check.mjs && npm run test:exports && npm run test:wake && npm run test:vascular && npm run test:vascular-geometry && npm run test:vascular-topology && npm run test:vascular-fdtd && npm run test:vascular-fullwave && npm run test:vascular-tomography && npm run test:vascular-rf-dataset && npm run test:vascular-calibrated && npm run test:acoustic-carrier",
     "test:exports": "node --experimental-strip-types scripts/check-measurement-export.mjs",
     "test:wake": "node --experimental-strip-types scripts/check-screen-wake-lock.mjs",
     "test:vascular": "node --experimental-strip-types scripts/check-vascular.mjs",
@@ -46,7 +46,8 @@
     "test:vascular-blind-phantom": "node scripts/check-vascular-blind-phantom.mjs",
     "test:vascular-regions": "node --experimental-strip-types scripts/check-vascular-regions.mjs",
     "test:vascular-adaptive": "node --experimental-strip-types scripts/check-vascular-adaptive.mjs",
-    "test:vascular-adaptive-acceptance": "node --experimental-strip-types scripts/check-vascular-adaptive.mjs --acceptance"
+    "test:vascular-adaptive-acceptance": "node --experimental-strip-types scripts/check-vascular-adaptive.mjs --acceptance",
+    "test:acoustic-carrier": "node scripts/check-acoustic-carrier.mjs"
   },
   "dependencies": {
     "expo": "~57.0.8",

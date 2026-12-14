@@ -38,8 +38,8 @@ function buildPortSystem(ref,mode="polarized"){
  return {channels,train,held,cols,baseline,grid:ref.grid,spacing:ref.spacing,diagnostics:{observations:channels.length,trainReal:train.length,holdoutReal:held.length,parameters:cols.length,effectiveRank:rank,reciprocityError:Math.sqrt(reciprocal/Math.max(energy,1e-30))}};
 }
 
-function fitPortSystem(ref,scan,{mode="polarized",noise=0,seed=1,lambda=.04}={}){
- if(!scan.finite||ref.freqs.join()!==scan.freqs.join()||ref.steps!==scan.steps||ref.array!==scan.array||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed)||!Number.isFinite(lambda)||lambda<=0||lambda>1)throw Error("Invalid scan or options");
+function fitPortSystem(ref,scan,{mode="polarized",noise=0,seed=1,lambda=.04,sparsity=0}={}){
+ if(!scan.finite||ref.freqs.join()!==scan.freqs.join()||ref.steps!==scan.steps||ref.array!==scan.array||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed)||!Number.isFinite(lambda)||lambda<=0||lambda>1||!Number.isFinite(sparsity)||sparsity<0||sparsity>.2)throw Error("Invalid scan or options");
  const s=buildPortSystem(ref,mode),{channels,train,held,cols,baseline,grid}=s;
  const y=channels.flatMap(({k,a,b})=>[scan.data[k][a][2*b],scan.data[k][a][2*b+1]]).map((v,i)=>v-baseline[i]);
  const rms=Math.hypot(...baseline)/Math.sqrt(baseline.length);
@@ -56,9 +56,9 @@ function fitPortSystem(ref,scan,{mode="polarized",noise=0,seed=1,lambda=.04}={})
  const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0),norm=a=>Math.hypot(...a);
  const fw=x=>{const out=Array(m).fill(0);for(let i=0;i<dim;i++)for(let j=0;j<m;j++)out[j]+=A[i][j]*x[i];return out;},adj=v=>A.map(c=>dot(c,v));
  let v=Array.from({length:dim},(_,i)=>Math.sin(i*1.173)+.5),L=1;for(let k=0;k<20;k++){v=adj(fw(v));L=norm(v);if(!L)break;v=v.map(a=>a/L);}
- L=Math.max(1e-20,L);const lam=lambda*L,step=1/(1.25*L+lam);
+ L=Math.max(1e-20,L);const lam=lambda*L,step=1/(1.25*L+lam),initial=adj(Y),groupPenalty=sparsity*Math.max(...grid.map((_,i)=>Math.hypot(initial[i],initial[i+n])));
  let x=zero.slice(),z=x.slice(),t=1;
- for(let k=0;k<150;k++){const g=adj(fw(z).map((v,j)=>v-Y[j])),next=z.map((v,i)=>Math.max(i<n?-2:-2,Math.min(2,v-step*(g[i]+lam*v)))),nt=(1+Math.sqrt(1+4*t*t))/2;z=next.map((v,i)=>v+(t-1)/nt*(v-x[i]));x=next;t=nt;}
+ for(let k=0;k<150;k++){const g=adj(fw(z).map((v,j)=>v-Y[j])),next=z.map((v,i)=>v-step*(g[i]+lam*v)),nt=(1+Math.sqrt(1+4*t*t))/2;for(let i=0;i<n;i++){const a=Math.hypot(next[i],next[i+n]),shrink=a>0?Math.max(0,1-step*groupPenalty/a):0;next[i]=Math.max(-2,Math.min(2,next[i]*shrink));next[i+n]=Math.max(-2,Math.min(2,next[i+n]*shrink));}z=next.map((v,i)=>v+(t-1)/nt*(v-x[i]));x=next;t=nt;}
  const fit=ix=>{let e=0,b=0;for(const j of ix){let p=0;for(let i=0;i<dim;i++)p+=cols[i][j]*x[i];e+=(y[j]-p)**2;b+=y[j]*y[j];}return 1-e/Math.max(1e-30,b);};
  const trainFit=fit(train),holdoutFit=fit(held);
  return result(x,trainFit<.4?"insufficient-fit":holdoutFit<.05?"holdout-not-improved":"experimental-fit",trainFit,holdoutFit);

@@ -5,6 +5,8 @@ import { Card } from '@/components/Card';
 import { AppButton } from '@/components/AppButton';
 import { tissueVolume,type TissueVolumeSweep,type TissueVolumeTarget } from '@/vascular/tissue-volume';
 import { fitPortSystem,type PortFit } from '@/vascular/polarized-volume';
+import { fitTV } from '@/vascular/tv-volume';
+import { fitCompact,compactDice,type CompactResult } from '@/vascular/compact-volume';
 import { commonLatticeDice } from '@/vascular/tissue-volume-inverse';
 import { useRef } from 'react';
 const cases:{label:string;target:TissueVolumeTarget|null}[]=[
@@ -17,11 +19,11 @@ function color(v:number){const x=Math.max(0,Math.min(1,v));return 'rgb('+Math.ro
 export default function PolarizedVolumeScreen(){
  const reference=useRef<TissueVolumeSweep|null>(null);
  const [selected,setSelected]=useState(0),[sparsity,setSparsity]=useState(0),[slice,setSlice]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState(''),[reveal,setReveal]=useState(false);
- const [result,setResult]=useState<{target:TissueVolumeTarget|null;runs:{label:string;fit:PortFit}[]}|null>(null);
+ const [result,setResult]=useState<{target:TissueVolumeTarget|null;runs:{label:string;fit:PortFit}[];compact:CompactResult}|null>(null);
  function reset(){setResult(null);setReveal(false);setError('');}
  function run(){if(busy)return;const c=cases[selected];if(!c)return;setBusy(true);reset();setTimeout(()=>{try{
  const opts={steps:800,array:'polarized' as const,spacing:4 as const};const ref=reference.current??tissueVolume({...opts,collect:true});reference.current=ref;const scan=c.target?tissueVolume({...opts,target:c.target}):ref;
- const runs=[{label:'6 z-polariserade portar',fit:fitPortSystem(ref,scan,{mode:'standard',sparsity})},{label:'8 portar, x/y/z',fit:fitPortSystem(ref,scan,{mode:'polarized',sparsity})}];setResult({target:c.target,runs});setSlice(0);
+ const runs=[{label:'6 z-polariserade portar',fit:fitPortSystem(ref,scan,{mode:'standard',sparsity})},{label:'8 portar, x/y/z',fit:fitPortSystem(ref,scan,{mode:'polarized',sparsity})}];runs.push({label:'8 portar · TV (0,01)',fit:fitTV(ref,scan,{tv:.01})});setResult({target:c.target,runs,compact:fitCompact(ref,scan)});setSlice(0);
  }catch(e){setError(e instanceof Error?e.message:'Beräkningsfel');}finally{setBusy(false);}},50);}
  return <Screen title="Polarization & Information Lab" subtitle="ScanIt RF Research · syntetiska 3D-fantomer">
  <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><Text style={styles.body}>Samma sex positioner med två extra ortogonala virtuella portar. Jämför samma syntetiska data, fast 4 mm raster, samma grupperade undanhållna antennpar och samma regulariseringsval. Inga verkliga antenner. Tung beräkning: kör helst på dator.</Text>
@@ -37,6 +39,11 @@ export default function PolarizedVolumeScreen(){
  <View style={styles.map}>{coords.map(y=><View key={y} style={styles.mapRow}>{fit.cells.filter(p=>p.z===slice&&p.y===y).map(p=><View key={p.x} style={[styles.pixel,{backgroundColor:color(fit.peak.magnitude>0?p.magnitude/fit.peak.magnitude:0)}]}/>)}</View>)}</View>
  {reveal&&result.target&&<Text style={styles.body}>Positionsfel {Math.hypot(fit.peak.x-result.target.x,fit.peak.y-result.target.y,fit.peak.z-result.target.z).toFixed(2)} mm · Dice {((commonLatticeDice(fit,result.target)??0)*100).toFixed(1)} %.</Text>}
  </View>)}
+ <Text style={styles.heading}>Separat sfärmodell (starkt formantagande)</Text>
+ <Text style={styles.warn}>Inte fri rekonstruktion. Modellen kan ge en felaktig sfär med god signalpassning.</Text>
+ <Text style={styles.body}>{result.compact.accepted?'Experimentell passning':'Avstår: '+result.compact.reason} · undanhållet {(100*result.compact.holdoutFit).toFixed(1)} %.</Text>
+ {result.compact.candidate&&<Text style={styles.body}>Modellcentrum ({result.compact.candidate.x}, {result.compact.candidate.y}, {result.compact.candidate.z}) mm · radie {result.compact.candidate.r} mm.</Text>}
+ {reveal&&result.target&&result.compact.candidate&&<Text style={styles.body}>Sfärmodellens Dice {((compactDice(result.compact.candidate,result.target)??0)*100).toFixed(1)} %.</Text>}
  <AppButton label={reveal?'Dölj facit':'Visa facit och geometri'} secondary onPress={()=>setReveal(v=>!v)}/>
  </Card>}
  <Card><Text style={styles.warn}>Begränsningar</Text><Text style={styles.body}>Linjär approximation till dispersiv FDTD. Antennpar hålls samman över frekvenser och polarisationer, men kommer från samma simulerade modell. Gruppgles variant är explorativ, inte en validerad förbättring. Ingen medicinsk avbildning.</Text></Card>

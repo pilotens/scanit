@@ -1,4 +1,5 @@
 import { useState,useRef } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -39,6 +40,7 @@ export default function FullwaveScreen(){
  }
  return <Screen title="Fullwave RF Lab" subtitle="ScanIt Vascular v0.4 · syntetiska FDTD-data">
   <Card><Text style={styles.warn}>FORSKNINGSSIMULERING · ingen fysisk sensor</Text>
+   <AppButton label="Öppna Multi-target RF Lab v0.5" secondary onPress={()=>router.push('/vascular-tomography')} />
    <Text style={styles.body}>Sju virtuella antenner, fyra konstgjorda materialskikt, 105 komplexa observationer. Dold cirkulär kontrast. Ingen verklig vävnad eller medicinsk bild. Beräkningen kan blockera appen tillfälligt; använd dator för tunga tester.</Text>
    <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} onPress={()=>{setSelected(i);setResult(null);setReveal(false);}} style={[styles.chip,selected===i&&styles.active]}><Text style={styles.chipText}>{c.label}</Text></Pressable>)}</View>
    <AppButton label={busy?'Beräknar…':'Kör FDTD och rekonstruera'} onPress={run}/>

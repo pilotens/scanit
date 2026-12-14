@@ -1,3 +1,4 @@
+import {maskTopology} from './connected-volume.js';
 import {regionFixture} from './region-fixture.js';
 function adaptiveFixture(kind="pair"){
  if(kind==="pair")return regionFixture().truth;
@@ -18,4 +19,10 @@ function addSyntheticNoise(ref,scan,level,seed=27){
  let state=seed>>>0;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return(state+.5)/4294967296;};
  return {...scan,data:scan.data.map(f=>f.map(v=>Float64Array.from(v,x=>x+level*rms*Math.sqrt(-2*Math.log(rand()))*Math.cos(2*Math.PI*rand()))))};
 }
-export {adaptiveFixture,adaptiveDice,addSyntheticNoise};
+function adaptiveMetrics(regions,truth){
+ const cells=regions.flatMap(r=>r.cells),a=maskTopology(cells),b=maskTopology(truth);
+ const center=v=>["x","y","z"].map(k=>v.reduce((sum,p)=>sum+p[k],0)/v.length);
+ const u=center(cells),v=center(truth),centroidError=cells.length&&truth.length?Math.hypot(...u.map((x,i)=>x-v[i])):null;
+ return {dice:adaptiveDice(regions,truth),centroidError,components:a.components,truthComponents:b.components};
+}
+export {adaptiveFixture,adaptiveDice,addSyntheticNoise,adaptiveMetrics};

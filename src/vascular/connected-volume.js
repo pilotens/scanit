@@ -44,4 +44,18 @@ function connectedMetrics(result,truth){
  const center=p=>["x","y","z"].map(k=>p.reduce((s,v)=>s+v[k],0)/p.length),u=center(result.cells),v=center(truth);
  return {dice:2*tp/(a.size+b.size),centroidError:Math.hypot(...u.map((x,i)=>x-v[i]))};
 }
-export {fitConnected,connectedMetrics};
+
+// Six-neighbor lattice topology, not anatomical vessel topology.
+function maskTopology(cells){
+ const keys=new Set(cells.map(p=>[p.x,p.y,p.z].join(","))),seen=new Set();let components=0,endpoints=0,junctionVoxels=0;
+ const neighbors=key=>{const [x,y,z]=key.split(",").map(Number);return [[x-4,y,z],[x+4,y,z],[x,y-4,z],[x,y+4,z],[x,y,z-4],[x,y,z+4]].map(p=>p.join(",")).filter(k=>keys.has(k));};
+ for(const k of keys){const degree=neighbors(k).length;if(degree===1)endpoints++;if(degree>=3)junctionVoxels++;if(seen.has(k))continue;components++;const stack=[k];seen.add(k);while(stack.length)for(const j of neighbors(stack.pop()))if(!seen.has(j)){seen.add(j);stack.push(j);}}
+ return {components,endpoints,junctionVoxels,voxels:keys.size};
+}
+function connectedFixture(grid,kind){
+ if(!["elongated","branch","double","null"].includes(kind))throw Error("Unknown synthetic fixture");
+ const inside=({x,y,z})=>kind==="elongated"?Math.hypot(x/12,y/4,z/4)<=1:kind==="branch"?y===0&&((x===0&&z>=-12&&z<=4)||(z===4&&Math.abs(x)<=12)||(Math.abs(x)===12&&z===8)):kind==="double"?Math.min(Math.hypot(x+8,y,z+8),Math.hypot(x-8,y,z-8))<=4:false;
+ return grid.filter(inside).map(({x,y,z})=>({x,y,z,de:5,ds:.3}));
+}
+
+export {fitConnected,connectedMetrics,maskTopology,connectedFixture};

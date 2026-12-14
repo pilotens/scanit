@@ -57,9 +57,12 @@ function narrowImage(ref,scan,{noise=0,seed=1}={}){
  const gr=(A[2*i]*B[2*i]-A[2*i+1]*B[2*i+1])*w,gi=(A[2*i]*B[2*i+1]+A[2*i+1]*B[2*i])*w;
  cr+=gr*re+gi*im;ci+=gr*im-gi*re;ke+=gr*gr+gi*gi;
  }
- return {x:p.x,z:p.z,score:energy>1e-30&&ke>1e-30?Math.min(1,Math.hypot(cr,ci)/Math.sqrt(energy*ke)):0};
+ return {x:p.x,z:p.z,sensitivity:Math.sqrt(ke),score:energy>1e-30&&ke>1e-30?Math.min(1,Math.hypot(cr,ci)/Math.sqrt(energy*ke)):0};
  });
- const peak=cells.reduce((a,b)=>a.score>=b.score?a:b),relative=Math.sqrt(energy/Math.max(base,1e-30));
- return {cells,peak,relative,channels:channels.length,detected:relative>.001&&peak.score>.4};
+ const maxSensitivity=Math.max(...cells.map(p=>p.sensitivity));
+ for(const p of cells){p.sensitivity/=Math.max(maxSensitivity,1e-30);p.weighted=p.score*Math.pow(p.sensitivity,.25);}
+ const peak=cells.reduce((a,b)=>a.score>=b.score?a:b),weightedPeak=cells.reduce((a,b)=>a.weighted>=b.weighted?a:b),relative=Math.sqrt(energy/Math.max(base,1e-30));
+ const reason=relative<=.001?'weak-residual':relative>.05?'reference-mismatch':peak.score<.4?'low-coherence':Math.hypot(peak.x-weightedPeak.x,peak.z-weightedPeak.z)>12?'depth-unstable':'candidate';
+ return {cells,peak,weightedPeak,relative,channels:channels.length,detected:relative>.001&&peak.score>.4,accepted:reason==='candidate',reason};
 }
 export { phantomMaterial,narrowSweep,narrowImage };

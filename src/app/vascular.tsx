@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -34,6 +35,7 @@ export default function VascularScreen() {
   return <Screen title="ScanIt Vascular" subtitle="RF-forskningslaboratorium · endast syntetiska data">
     <Card>
       <Text style={styles.warn}>SIMULERING · ingen RF-sensor ansluten</Text>
+      <AppButton label="Öppna Vascular Geometry v0.2" onPress={()=>router.push('/vascular-geometry')} />
       <Text style={styles.body}>Modell av en pulserande punktreflektor i ett homogent medium. Ingen verklig kärlbild eller medicinsk bedömning.</Text>
       <Text style={styles.heading}>Testscenario (facit dolt)</Text>
       <View style={styles.row}>{scenarios.map((s,i)=><Pressable key={s.label} onPress={()=>{setSelected(i);setRun(null);setReveal(false);}} style={[styles.chip,selected===i&&styles.active]}><Text style={styles.chipText}>{s.label}</Text></Pressable>)}</View>

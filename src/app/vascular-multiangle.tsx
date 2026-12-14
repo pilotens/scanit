@@ -1,4 +1,5 @@
 import { useState,useRef } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -40,6 +41,7 @@ export default function MultiAngleScreen(){
  }
  return <Screen title="Multi-angle RF Lab" subtitle="ScanIt Vascular v0.7 · syntetisk modell">
   <Card><Text style={styles.warn}>FORSKNINGSSIMULERING – ingen kroppsskanning</Text>
+   <AppButton label="Öppna ScanIt RF Research v0.8" secondary onPress={()=>router.push('/vascular-nonlinear')} />
    <Text style={styles.body}>Avgränsad syntetisk torso. Fem frontantenner jämförs med sju front-/sidoantenner vid 1 och 1,4 GHz. Geometri och antal kanaler ändras samtidigt; ingen isolerad jämförelse av mätvinkel. Tung beräkning: kör helst på dator.</Text>
    <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} onPress={()=>{setSelected(i);reset();}} style={[styles.chip,selected===i&&styles.active]}><Text style={styles.chipText}>{c.label}</Text></Pressable>)}</View>
    <Text style={styles.heading}>Antagen materialkontrast (inte vävnadsidentifiering)</Text>

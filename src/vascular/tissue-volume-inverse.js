@@ -1,7 +1,7 @@
 // Signed two-parameter nonlinear inverse for synthetic heterogeneous 3D phantom.
 import { tissueVolume } from './tissue-volume.js';
 function fitTissueVolume(measured,{iterations=2,spacing=8,noise=0,seed=1}={}){
- if(!measured.finite||![4,8].includes(spacing)||!Number.isInteger(iterations)||iterations<1||iterations>4||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed))throw Error("Invalid inverse options");
+ if(!Array.isArray(measured.sources)||measured.sources.length!==measured.ports.length||measured.sources.some((q,i)=>q!==i)||!measured.finite||![4,8].includes(spacing)||!Number.isInteger(iterations)||iterations<1||iterations>4||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed))throw Error("Invalid inverse options");
  const opts={steps:measured.steps,spacing,collect:true},base=tissueVolume(opts),grid=base.grid;
  const channels=[];for(let k=0;k<base.freqs.length;k++)for(let a=0;a<base.sensors.length;a++)for(let b=a+1;b<base.sensors.length;b++)channels.push({k,a,b,holdout:(a*7+b+k*3)%5===0});
  const extract=s=>channels.flatMap(({k,a,b})=>[s.data[k][a][2*b],s.data[k][a][2*b+1]]);

@@ -61,3 +61,32 @@ Target geometry/material name is not supplied to the inverse; both solvers share
 
 ### Remaining release decisions
 The 2D dispersive forward and nonlinear inverse are now integrated; 3D dispersive nonlinear integration remains incomplete. The calibrated-library method is a separate measured-data-compatible path; no measured library has been supplied or verified. The direct harmonic check verifies discrete equations, not an independent external solver, physical phantom or anatomy. Do not mark the project finished or release for body scanning.
+
+
+## Dispersive nonlinear 3D research prototype and enhanced 2D geometry
+
+Prior commit f0212b5773e8a47b02cef74e543d8b9cb58e22e4: RF Research CI 49354153227 passed. Mobile CI 49354153260 failed on TS18048 (possibly undefined peak in calibrated viewer). Optional access and fallback added in 8ccc0ceb6a04d369020a7b90f69590884fb738bb. Latest CI must be checked separately.
+
+### 3D dispersive inverse
+New pulse-volume solver has 22 cubed cells (10648), 4 mm forward spacing, .006 ns time step, 6 point sensors and 45 cross-channel observations at 1/1.5/2 GHz. Vector E/H and three polarization memory fields, artificial homogeneous single Debye material (epsilon infinity 4, delta 2, tau .05 ns, static sigma .03 S/m); not a tissue model. 125 reconstruction patches on 8 mm spacing. Approximate vector Born Jacobian, nonnegative epsilon-infinity contrast, iterative full forward updates and held-out channel gate. Conductivity and relaxation parameters not estimated. Same solver generates target and reference. No noise injected in current tests, no external 3D numerical or physical validation. Source/sponge conventions inherited from earlier vector prototype.
+
+| Case | Peak error | Dice | Final held-out squared error / initial | Outcome |
+|---|---:|---:|---:|---|
+| On-grid sphere | 0 mm | .6316 | .01665 | fit accepted; geometry fails |
+| Off-grid sphere | 5.20 mm | .3077 | .00607 | fit accepted; geometry fails |
+| Weak noise-free sphere | 0 mm | not recorded in standalone check | .22754 | fit accepted; geometry not established |
+| Null | — | — | — | abstains |
+
+These are separate standalone executed numerical tests. Combined run timed out in the tool; tests were repeated in subsets. New CI job and app view Dispersive 3D Lab added. `npm run test:vascular-pulse-volume` checks regression; `npm run test:vascular-volume-acceptance` fails if geometric targets fail. Good signal fit does not establish shape or accuracy.
+
+### Enhanced 2D geometry
+Same two harmonic-generated test objects as before, now 7 front/side sensors and .6/1/1.4 GHz, 3 iterations, instead of 5 front sensors, 1/1.4 GHz, 2 iterations. This is a joint configuration change, not isolated effect of one parameter.
+
+| Case | Original error / Dice | Enhanced error / Dice | Enhanced acceptance |
+|---|---|---|---|
+| (-12,28), 6x6 mm | 4 mm / .6207 | 0 mm / .8571 | PASS |
+| (-7,35), 5x7 mm | 5.10 mm / .5263 | 1.41 mm / .7059 | FAIL |
+
+Held-out squared residual fractions .09812 and .12205. An exploratory spatial quadratic smoothing variant on the second object lowered Dice to .5217 and was not committed. These are known development targets, not independent holdout geometry validation. Thresholds unchanged (peak error <=4 mm and Dice >=.8). Enhanced cases included in harmonic regression and acceptance command. Original cases retained; full acceptance remains failed.
+
+3D dispersion + nonlinear optimization now exist in an artificial homogeneous phantom; anatomical heterogeneous 3D integration, estimation of general dielectric dispersion, stable geometry and physical validation remain incomplete. Keep research draft; no body scanner deployment.

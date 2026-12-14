@@ -33,7 +33,7 @@ function adaptiveSeeds(ref,measured,{trainSources=[0],validationSources=[1],maxR
  for(let pass=0;pass<passes;pass++){let changed=false;
  for(let i=0;i<current.ts.length;i++){
  const rest=current.ts.filter((_,j)=>i!==j),reduced=fit(rest),occupied=new Set(rest.flatMap(t=>t.ids));let best=current;
- for(const t of rank(reduced.r,occupied)){const q=fit([...rest,t]);if(q.score<best.score-1e-7)best=q;}
+ for(const t of rank(reduced.r,occupied)){const ts=current.ts.slice();ts[i]=t;const q=fit(ts);if(q.score<best.score-1e-7)best=q;}
  if(best!==current){current=best;changed=true;history.push({action:"relocate",count:current.ts.length,trainFit:1-current.err});}
  }if(!changed)break;}
  }

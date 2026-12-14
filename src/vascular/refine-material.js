@@ -3,8 +3,11 @@ import { tissueVolume } from './tissue-volume.js';
 import { tangentVolume } from './tangent-volume.js';
 function refineMaterial(measured,seed,{trainSources=[0],validationSources=[1],iterations=2}={}){
  if(!measured?.finite||measured.spacing!==4||!Array.isArray(seed)||!seed.length||seed.length>80||!Number.isInteger(iterations)||iterations<1||iterations>4)throw Error("Invalid reduced inverse input");
+ if(!Array.isArray(trainSources)||!Array.isArray(validationSources)||!Array.isArray(measured.sources)||!Array.isArray(measured.ports))throw Error("Invalid source split");
  const all=[...trainSources,...validationSources];
  if(!trainSources.length||!validationSources.length||new Set(all).size!==all.length||all.some(i=>!measured.sources.includes(i)))throw Error("Invalid disjoint source split");
+ const validationSites=new Set(validationSources.map(i=>measured.ports[i].site));
+ if(trainSources.some(i=>validationSites.has(measured.ports[i].site)))throw Error("Source sites must be disjoint");
  const opts={steps:measured.steps,spacing:4,array:measured.array};
  const cells=seed.map(({x,y,z})=>({x,y,z})),key=p=>[p.x,p.y,p.z].join(",");
  if(new Set(cells.map(key)).size!==cells.length||cells.some(p=>!measured.grid.some(g=>key(g)===key(p))))throw Error("Invalid seed mask");
@@ -13,12 +16,14 @@ function refineMaterial(measured,seed,{trainSources=[0],validationSources=[1],it
  const clip=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
  let de=clip(seed[0].de,0,20),ds=clip(seed[0].ds,0,.8);
  const patches=(de,ds)=>cells.map(p=>({...p,de,ds}));
- const extract=(s,sources,derivative=false)=>sources.flatMap(a=>s.freqs.flatMap((_,k)=>s.ports.flatMap((p,b)=>p.site===s.ports[a].site?[]:Array.from((derivative?s.derivative:s.data)[k][s.sources.indexOf(a)].slice(2*b,2*b+2)))));
+ const extract=(s,sources,derivative=false)=>sources.flatMap(a=>s.freqs.flatMap((_,k)=>s.ports.flatMap((p,b)=>p.site===s.ports[a].site||(trainSources.includes(a)&&validationSites.has(p.site))?[]:Array.from((derivative?s.derivative:s.data)[k][s.sources.indexOf(a)].slice(2*b,2*b+2)))));
  const y=extract(measured,trainSources),v=extract(measured,validationSources);
  const loss=(a,b)=>a.reduce((s,x,i)=>s+(x-b[i])**2,0);
  const base=tissueVolume({...opts,sources:all}),b0=loss(y,extract(base,trainSources)),h0=loss(v,extract(base,validationSources));
  let current=tissueVolume({...opts,sources:all,contrast:patches(de,ds)});
  let train=loss(y,extract(current,trainSources)),held=loss(v,extract(current,validationSources));
+ if(y.length===0||v.length===0||!Number.isFinite(b0)||!Number.isFinite(h0))throw Error("Invalid observations");
+ if(b0<1e-30)return {cells:[],history:[],trainSources,validationSources,reason:"weak-residual"};
  const history=[{iteration:0,de,ds,trainFit:1-train/Math.max(b0,1e-30),validationFit:1-held/Math.max(h0,1e-30)}];
  for(let i=1;i<=iterations;i++){
   const contrast=patches(de,ds),d1=tangentVolume({...opts,sources:trainSources,contrast,direction:patches(1,0)}),d2=tangentVolume({...opts,sources:trainSources,contrast,direction:patches(0,.04)});
@@ -40,6 +45,6 @@ function refineMaterial(measured,seed,{trainSources=[0],validationSources=[1],it
   }
   if(!improved)break;
  }
- return {cells:patches(de,ds),history,trainSources,validationSources,reason:b0<1e-30?"weak-residual":history.length===1?"no-improvement":history.at(-1).validationFit<history[0].validationFit?"validation-degraded":"experimental-refinement"};
+ return {cells:patches(de,ds),history,trainSources,validationSources,reason:history.length===1?"no-improvement":history.at(-1).validationFit<history[0].validationFit?"validation-degraded":"experimental-refinement"};
 }
 export {refineMaterial};

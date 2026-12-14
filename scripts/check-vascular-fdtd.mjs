@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { fdtd, arrival, compareFields } from '../src/vascular/fdtd.js';
+const vacuum=fdtd({eps:1}),reference=fdtd({eps:4}),target=fdtd({eps:4,inclusion:true}),repeat=fdtd({eps:4});
+assert.ok([vacuum,reference,target,repeat].every(r=>r.finite&&r.trace.every(Number.isFinite)&&r.trace2.every(Number.isFinite)));
+const delay=arrival(reference)-arrival(vacuum);
+assert.ok(Math.abs(delay-60/299.792458)<.04);
+const contrast=compareFields(reference,target),nullResult=compareFields(reference,repeat);
+assert.equal(nullResult.rms,0);
+assert.ok(contrast.relativeRms>.01);
+assert.throws(()=>fdtd({eps:0}));
+console.log('PASS synthetic FDTD smoke tests',JSON.stringify({delay,expected:60/299.792458,contrastRms:contrast.rms,relativeRms:contrast.relativeRms,nullRms:nullResult.rms}));

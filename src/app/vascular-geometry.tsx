@@ -1,4 +1,5 @@
 import { useState, useMemo } from 'react';
+import { router } from 'expo-router';
 import { topology } from '@/vascular/topology';
 import { View, Text, Pressable, StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
@@ -43,6 +44,7 @@ export default function GeometryScreen(){
   return <Screen title="Vascular Geometry" subtitle="ScanIt RF Lab v0.3 · syntetisk 2D-rekonstruktion">
     <Card>
       <Text style={styles.warn}>SIMULERING · ingen fysisk RF-skanner</Text>
+      <AppButton label="Öppna Fullwave RF Lab v0.4" secondary onPress={()=>router.push('/vascular-fullwave')} />
       <Text style={styles.body}>Modeller av rörformade kontraster med två radietillstånd (±8 %). Ingen anatomisk eller diagnostisk bild. Beräkningen kan tillfälligt blockera gränssnittet på långsammare enheter.</Text>
       <Text style={styles.heading}>Scenario (facit dolt)</Text>
       <View style={styles.row}>{scenarios.map(s=><Pressable key={s.value} onPress={()=>{setScenario(s.value);reset();}} style={[styles.chip,scenario===s.value&&styles.active]}><Text style={styles.chipText}>{s.label}</Text></Pressable>)}</View>

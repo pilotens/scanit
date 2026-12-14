@@ -17,3 +17,10 @@ const toneFrozen=relativeDifference(transfer(t,1),transfer(f,1));
 assert.ok(pulseTone<.02&&toneFrozen<.02);
 console.log('DISPERSIVE SMOKE',JSON.stringify({pulseTone,toneFrozen,finite:true}));
 console.log('Not independent solver, mesh, or physical validation.');
+
+// One coarse/fine mesh comparison of the ratio between two probes, cancelling source normalization.
+const coarse=dispersiveRun({mode:'tone',durationNs:6,dx:2}),fine=dispersiveRun({mode:'tone',durationNs:6,dx:1});
+function probeRatio(t){const [p,q]=t,d=p.re*p.re+p.im*p.im;return {re:(q.re*p.re+q.im*p.im)/d,im:(q.im*p.re-q.re*p.im)/d};}
+const meshDiff=relativeDifference([probeRatio(transfer(coarse,1))],[probeRatio(transfer(fine,1))]);
+assert.ok(coarse.finite&&fine.finite&&meshDiff<.05);
+console.log('MESH SMOKE',JSON.stringify({meshDiff}));

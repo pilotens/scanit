@@ -53,3 +53,10 @@ Core standalone numerical experiments run in subsets; new full CI, native device
 - Geometry acceptance: fail; deep/extended contrast shapes unreliable, 3D weak contrast missed, no general blind validation.
 - Data ingestion: implemented structure/quality check; real calibrated instrument acquisition, phantom dataset, model alignment and inversion still missing.
 - Hardware, phantom experiments, exposure engineering review and medical/clinical validation: not done. Do not deploy as body scanner, merge as a medical product, or interpret as organ images.
+
+### Instrument-file adapter
+Strict Touchstone 1.x .s2p network data subset, explicit option line, 50-ohm S parameters, RI/MA/DB, one complete frequency row (S11/S21/S12/S22); no noise section, v2.x, other port counts or impedances. Reference/scan/repeat must have identical integer-Hz frequency grids, no interpolation. Port-to-antenna mapping is explicit in the metadata antenna array order (port 1 then 2). Specification: IBIS Touchstone 2.1 (2024), pp. 6, 14–15, https://ibis.org/touchstone_ver2.1/touchstone_ver2_1.pdf.
+
+`node scripts/import-phantom-touchstone.mjs reference.s2p scan.s2p repeat.s2p metadata.json output.json`
+
+Metadata fields: source, subject, geometry, calibration, timestamps (reference, scan, repeat). All are user-supplied; converter does not authenticate provenance. Output creation refuses overwrite. Synthetic RI/MA/DB fixtures exercised; no real instrument file or hardware tested. Paste resulting JSON into the RF Phantom Data Inspector. No reconstruction from imported physical data yet.

@@ -26,7 +26,7 @@ try{
  assert.throws(()=>scoreBlindBatch(prediction,{...t,frame:'wrong'}));
  const withTruth=JSON.parse(readFileSync(batch,'utf8'));withTruth.cases[0].truth=[];
  assert.throws(()=>runBlindBatch(withTruth));
- const fixture=calibrationFixture('target'),bad=calibrationFixture('mismatch');
+ const fixture=calibrationFixture('target');
  const badPrediction=runBlindBatch({schema:'scanit.rf.blind-batch.v1',library:fixture.library,criteria:{pointThreshold:.5,maxErrorMm:4,minPointF1:.8},cases:[{id:'a',scan:{...fixture.scan,calibration:{...fixture.scan.calibration,id:'wrong'}}}]});
  assert.equal(badPrediction.cases[0].status,'invalid');
  writeFileSync(pred,readFileSync(pred,'utf8')+' ');

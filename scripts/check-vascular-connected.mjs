@@ -35,6 +35,14 @@ for(const kind of ['elongated','branch','double','null']){
  assert.equal(p.components,1);
  if(kind==='branch')assert.ok(m.dice>=.8&&m.centroidError<=4);
  if(kind==='double')assert.equal(t.components,2);
+ if(kind==='double'||kind==='branch'){
+ const two=fitConnected(ref,scan,{maxComponents:2}),mt=connectedMetrics(two,truth),pt=maskTopology(two.cells);
+ assert.ok(two.accepted&&Number.isFinite(mt.dice));
+ assert.equal(pt.components,t.components);
+ const twoPass=two.accepted&&mt.centroidError<=4&&mt.dice>=.8&&pt.components===t.components;
+ allPass=allPass&&twoPass;
+ console.log('TWO COMPONENT OPTION',JSON.stringify({kind,...mt,truthTopology:t,predictedTopology:pt,held:two.holdoutFit,pass:twoPass}));
+ }
  const pass=r.accepted&&m.centroidError<=4&&m.dice>=.8&&t.components===p.components;
  allPass=allPass&&pass;
  console.log('CONNECTED',JSON.stringify({kind,...m,truthTopology:t,predictedTopology:p,held:r.holdoutFit,pass}));

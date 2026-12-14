@@ -4,4 +4,4 @@ export type TissueVolumeFit={cells:TissueVolumeCell[];peak:TissueVolumeCell;hist
 export function fitTissueVolume(measured:TissueVolumeSweep,options?:{iterations?:number;spacing?:4|8;noise?:number;seed?:number}):TissueVolumeFit;
 export function assessTissueVolume(result:TissueVolumeFit,target:TissueVolumeTarget|null):{error:number|null;dice:number|null};
 
-export function commonLatticeDice(result:TissueVolumeFit,target:TissueVolumeTarget|null):number|null;
+export function commonLatticeDice(result:Pick<TissueVolumeFit,'spacing'|'peak'|'cells'>,target:TissueVolumeTarget|null):number|null;

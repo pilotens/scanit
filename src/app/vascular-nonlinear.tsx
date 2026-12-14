@@ -5,6 +5,7 @@ import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
 import { AppButton } from '@/components/AppButton';
 import { narrowSweep,type Shape } from '@/vascular/tissue-wave';
+import { dispersiveSweep } from '@/vascular/dispersive-sweep';
 import { nonlinearFit,calibrateBackground,assessContrast,type NonlinearResult,type BackgroundScore } from '@/vascular/nonlinear';
 import { validateDataset,example,type DatasetValidation } from '@/vascular/rf-dataset';
 const cases:{label:string;shapes:Shape[];fatMm?:number}[]=[
@@ -20,7 +21,7 @@ const modes=['magnitude','de','ds'] as const;
 const modeNames={magnitude:'Kombinerad kontrast',de:'Δ permittivitet',ds:'Δ konduktivitet'};
 function color(v:number){const x=Math.max(0,Math.min(1,Math.abs(v)));return v<0?'rgb('+Math.round(15+55*x)+','+Math.round(25+130*x)+','+Math.round(45+205*x)+')':'rgb('+Math.round(15+235*x*x)+','+Math.round(25+185*x)+','+Math.round(45+50*x)+')';}
 export default function NonlinearScreen(){
- const [selected,setSelected]=useState(0),[calibrate,setCalibrate]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState<typeof modes[number]>('magnitude'),[reveal,setReveal]=useState(false);
+ const [selected,setSelected]=useState(0),[pulse,setPulse]=useState(false),[calibrate,setCalibrate]=useState(false),[busy,setBusy]=useState(false),[error,setError]=useState(''),[mode,setMode]=useState<typeof modes[number]>('magnitude'),[reveal,setReveal]=useState(false);
  const [result,setResult]=useState<{fit:NonlinearResult;truth:Shape|null;fatMm:number;chosen:number;background:BackgroundScore[]}|null>(null);
  const [raw,setRaw]=useState(''),[validation,setValidation]=useState<DatasetValidation|null>(null);
  function reset(){setResult(null);setReveal(false);setError('');}
@@ -28,10 +29,11 @@ export default function NonlinearScreen(){
   if(busy)return;const c=cases[selected];if(!c)return;
   reset();setBusy(true);
   setTimeout(()=>{try{
-   const measured=narrowSweep({layout:'bounded',view:'perimeter',freqs:[1,1.4],cycles:6,shapes:c.shapes,fatMm:c.fatMm??10});
-   const background=calibrate?calibrateBackground(narrowSweep,measured):null;
+   const solver=pulse?dispersiveSweep:narrowSweep;
+   const measured=solver({layout:'bounded',view:'perimeter',freqs:pulse?[.6,1,1.4]:[1,1.4],cycles:6,shapes:c.shapes,fatMm:c.fatMm??10});
+   const background=calibrate?calibrateBackground(solver,measured):null;
    const chosen=background?.selected.fatMm??10;
-   const fit=nonlinearFit(narrowSweep,measured,{iterations:3,referenceFatMm:chosen});
+   const fit=nonlinearFit(solver,measured,{iterations:3,referenceFatMm:chosen});
    setResult({fit,truth:c.shapes[0]??null,fatMm:c.fatMm??10,chosen,background:background?.scores??[]});
   }catch(e){setError(e instanceof Error?e.message:'Beräkningsfel');}finally{setBusy(false);}},50);
  }
@@ -47,6 +49,7 @@ export default function NonlinearScreen(){
    <AppButton label="Öppna Calibrated Phantom Lab" secondary onPress={()=>router.push('/vascular-calibrated')} />
    <Text style={styles.body}>Modellen uppdaterar okänd permittivitets- och konduktivitetskontrast med nya FDTD-körningar. Materialtyp och målposition används inte som indata till inversionsmotorn. Beräkningen är tung: använd helst dator. Inga medicinska slutsatser.</Text>
    <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} onPress={()=>{setSelected(i);reset();}} style={[styles.chip,selected===i&&styles.active]}><Text style={styles.chipText}>{c.label}</Text></Pressable>)}</View>
+   <Pressable disabled={busy} onPress={()=>{setPulse(v=>!v);reset();}} style={[styles.chip,pulse&&styles.active]}><Text style={styles.chipText}>Vågmotor: {pulse?'Dispersiv puls (tyngre)':'Frekvensfryst'}</Text></Pressable>
    <Pressable disabled={busy} onPress={()=>{setCalibrate(v=>!v);reset();}} style={[styles.chip,calibrate&&styles.active]}><Text style={styles.chipText}>Bakgrundskalibrering: {calibrate?'på':'av'}</Text></Pressable>
    <AppButton label={busy?'Beräknar…':'Kör icke-linjär rekonstruktion'} onPress={run}/>
    {!!error&&<Text style={styles.warn}>{error}</Text>}

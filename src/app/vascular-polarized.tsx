@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -26,7 +27,7 @@ export default function PolarizedVolumeScreen(){
  const runs=[{label:'6 z-polariserade portar',fit:fitPortSystem(ref,scan,{mode:'standard',sparsity})},{label:'8 portar, x/y/z',fit:fitPortSystem(ref,scan,{mode:'polarized',sparsity})}];runs.push({label:'8 portar · TV (0,01)',fit:fitTV(ref,scan,{tv:.01})});setResult({target:c.target,runs,compact:fitCompact(ref,scan)});setSlice(0);
  }catch(e){setError(e instanceof Error?e.message:'Beräkningsfel');}finally{setBusy(false);}},50);}
  return <Screen title="Polarization & Information Lab" subtitle="ScanIt RF Research · syntetiska 3D-fantomer">
- <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><Text style={styles.body}>Samma sex positioner med två extra ortogonala virtuella portar. Jämför samma syntetiska data, fast 4 mm raster, samma grupperade undanhållna antennpar och samma regulariseringsval. Inga verkliga antenner. Tung beräkning: kör helst på dator.</Text>
+ <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><AppButton label="Öppna Connected Shape Lab" secondary onPress={()=>router.push('/vascular-connected')} /><Text style={styles.body}>Samma sex positioner med två extra ortogonala virtuella portar. Jämför samma syntetiska data, fast 4 mm raster, samma grupperade undanhållna antennpar och samma regulariseringsval. Inga verkliga antenner. Tung beräkning: kör helst på dator.</Text>
  <View style={styles.row}>{cases.map((c,i)=><Pressable disabled={busy} key={c.label} style={[styles.chip,selected===i&&styles.active]} onPress={()=>{setSelected(i);reset();}}><Text style={styles.body}>{c.label}</Text></Pressable>)}</View>
  <View style={styles.row}>{[0,.025,.075].map(v=><Pressable disabled={busy} key={v} style={[styles.chip,sparsity===v&&styles.active]} onPress={()=>{setSparsity(v);reset();}}><Text style={styles.body}>{v===0?'L2': 'Gruppgles '+v}</Text></Pressable>)}</View>
  <AppButton label={busy?'Beräknar…':'Jämför polarisationer'} onPress={run}/>

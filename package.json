@@ -40,7 +40,9 @@
     "test:vascular-shape-acceptance": "node --experimental-strip-types scripts/check-vascular-shape-prior.mjs --acceptance",
     "test:vascular-connected": "node --experimental-strip-types scripts/check-vascular-connected.mjs",
     "test:vascular-connected-acceptance": "node --experimental-strip-types scripts/check-vascular-connected.mjs --acceptance",
-    "test:vascular-material-refinement": "node --experimental-strip-types scripts/check-vascular-material-refinement.mjs"
+    "test:vascular-material-refinement": "node --experimental-strip-types scripts/check-vascular-material-refinement.mjs",
+    "rf:release-check": "node scripts/check-vascular-release.mjs",
+    "rf:geometry-acceptance": "node scripts/check-vascular-release.mjs --run-geometry"
   },
   "dependencies": {
     "expo": "~57.0.8",

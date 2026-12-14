@@ -40,7 +40,7 @@ function sweep({background="layered",target=null,dx=2,steps=1100,collect=false,l
  return {background,dx,dt,steps,ax,freqs,grid:grid.map(({x,z,i})=>({x,z,eps:er[i]})),sourceSpectrum,fields,data,finite};
 }
 
-function imageFromSweeps(ref,scan,{noise=0,seed=1}={}){
+function imageFromSweeps(ref,scan,{noise=0,seed=1,nuisance=[]}={}){
  if(ref.background!==scan.background||ref.dx!==scan.dx||ref.steps!==scan.steps||!ref.finite||!scan.finite||ref.fields.length!==ref.ax.length||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed))throw Error("Incompatible sweeps");
  const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
  const div=(a,b)=>mul(a,[b[0]/(b[0]**2+b[1]**2),-b[1]/(b[0]**2+b[1]**2)]);
@@ -54,19 +54,31 @@ function imageFromSweeps(ref,scan,{noise=0,seed=1}={}){
  const normal=()=>Math.sqrt(-2*Math.log(rand()))*Math.cos(2*Math.PI*rand());
  const sigma=noise*Math.sqrt(refEnergy/y.length);
  for(let j=0;j<y.length;j++)y[j]+=sigma*normal();
+ const rawEnergy=y.reduce((s,v)=>s+v*v,0);
+ const basis=[];
+ for(const alt of nuisance){
+  if(alt.background!==ref.background||alt.dx!==ref.dx||alt.steps!==ref.steps||!alt.finite)throw Error('Incompatible nuisance reference');
+  const v=channels.flatMap(({tx,rx,k})=>[alt.data[tx][k][2*rx]-ref.data[tx][k][2*rx],alt.data[tx][k][2*rx+1]-ref.data[tx][k][2*rx+1]]);
+  for(const u of basis){const d=v.reduce((s,a,i)=>s+a*u[i],0);for(let i=0;i<v.length;i++)v[i]-=d*u[i];}
+  const norm=Math.hypot(...v);if(norm>1e-12)basis.push(v.map(a=>a/norm));
+ }
+ const project=v=>{for(const u of basis){const d=v.reduce((s,a,i)=>s+a*u[i],0);for(let i=0;i<v.length;i++)v[i]-=d*u[i];}return v;};
+ project(y);
  const energy=y.reduce((s,v)=>s+v*v,0);
  const cells=ref.grid.map((p,i)=>{
- let cr=0,ci=0,ke=0;
+ const kernel=[];
  for(let j=0;j<channels.length;j++){
  const {tx,rx,k}=channels[j],w=2*Math.PI*ref.freqs[k]*ref.dt;
  const a=ref.fields[tx][k],b=ref.fields[rx][k];
  const g=div(mul(mul([a[2*i],a[2*i+1]],[b[2*i],b[2*i+1]]),[(Math.cos(w)-1)/p.eps,-Math.sin(w)/p.eps]),ref.sourceSpectrum[k]);
- cr+=g[0]*y[2*j]+g[1]*y[2*j+1];ci+=g[0]*y[2*j+1]-g[1]*y[2*j];ke+=g[0]**2+g[1]**2;
+ kernel.push(g[0],g[1]);
  }
- return {x:p.x,z:p.z,score:energy>1e-20&&ke>1e-20?Math.min(1,Math.max(0,cr/Math.sqrt(energy*ke))):0,abs:energy>1e-20&&ke>1e-20?Math.min(1,Math.hypot(cr,ci)/Math.sqrt(energy*ke)):0};
+ project(kernel);
+ const cr=kernel.reduce((s,v,i)=>s+v*y[i],0),ke=kernel.reduce((s,v)=>s+v*v,0);
+ return {x:p.x,z:p.z,score:energy>1e-20&&ke>1e-20?Math.min(1,Math.max(0,cr/Math.sqrt(energy*ke))):0};
  });
  const peak=cells.reduce((a,b)=>b.score>a.score?b:a),rel=Math.sqrt(energy/Math.max(refEnergy,1e-20));
- return {cells,peak,relativeResidual:rel,detected:rel>.0001&&peak.score>.25,channels:channels.length};
+ return {cells,peak,relativeResidual:rel,rawRelativeResidual:Math.sqrt(rawEnergy/Math.max(refEnergy,1e-20)),nuisanceRank:basis.length,detected:rel>.0001&&peak.score>.25,channels:channels.length};
 }
 
 function evaluate(image,target){

@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        test: [tissue, multiangle, nonlinear, dispersive, volume, rf-dataset, calibrated, dispersive-inverse, harmonic, pulse-volume, tissue-volume, polarized, shape-prior, connected, material-refinement]
+        test: [tissue, multiangle, nonlinear, dispersive, volume, rf-dataset, calibrated, dispersive-inverse, harmonic, pulse-volume, tissue-volume, polarized, shape-prior, connected, material-refinement, blind-phantom]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

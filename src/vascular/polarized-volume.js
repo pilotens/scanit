@@ -1,6 +1,6 @@
 // Linearized dual-parameter multi-polarization research inverse. No anatomical interpretation.
 function portChannels(sweep,mode="polarized"){
- if(!["standard","polarized"].includes(mode)||!sweep.finite||!Array.isArray(sweep.ports)||sweep.ports.length<(mode==="standard"?6:8))throw Error("Invalid port sweep");
+ if(!Array.isArray(sweep.sources)||sweep.sources.length!==sweep.ports.length||sweep.sources.some((q,i)=>q!==i)||!["standard","polarized"].includes(mode)||!sweep.finite||!Array.isArray(sweep.ports)||sweep.ports.length<(mode==="standard"?6:8))throw Error("Invalid port sweep");
  const count=mode==="standard"?6:8,channels=[];
  for(let k=0;k<sweep.freqs.length;k++)for(let a=0;a<count;a++)for(let b=a+1;b<count;b++){
  const p=sweep.ports[a],q=sweep.ports[b];if(p.site===q.site)continue;
@@ -39,7 +39,7 @@ function buildPortSystem(ref,mode="polarized"){
 }
 
 function fitPortSystem(ref,scan,{mode="polarized",noise=0,seed=1,lambda=.04,sparsity=0}={}){
- if(!scan.finite||ref.freqs.join()!==scan.freqs.join()||ref.steps!==scan.steps||ref.array!==scan.array||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed)||!Number.isFinite(lambda)||lambda<=0||lambda>1||!Number.isFinite(sparsity)||sparsity<0||sparsity>.2)throw Error("Invalid scan or options");
+ if(!Array.isArray(scan.sources)||scan.sources.length!==scan.ports.length||scan.sources.some((q,i)=>q!==i)||!scan.finite||ref.freqs.join()!==scan.freqs.join()||ref.steps!==scan.steps||ref.array!==scan.array||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed)||!Number.isFinite(lambda)||lambda<=0||lambda>1||!Number.isFinite(sparsity)||sparsity<0||sparsity>.2)throw Error("Invalid scan or options");
  const s=buildPortSystem(ref,mode),{channels,train,held,cols,baseline,grid}=s;
  const y=channels.flatMap(({k,a,b})=>[scan.data[k][a][2*b],scan.data[k][a][2*b+1]]).map((v,i)=>v-baseline[i]);
  const rms=Math.hypot(...baseline)/Math.sqrt(baseline.length);

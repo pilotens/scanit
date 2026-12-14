@@ -162,3 +162,31 @@ Separate compact-volume search explicitly assumes exactly one sphere of uniform 
 Both known development sphere targets pass unchanged engineering targets; elongated shape fails despite accepted fit. The elongated contrast uses additive material patches rather than a full tissue replacement. This is a deliberately mismatched model-class test. No physical independence, no generalization evidence, no real data, no anatomy. Do not select sphere prior as general scanner default.
 
 TV and separate sphere comparison added to Polarization & Information Lab. Regression command `npm run test:vascular-shape-prior`; strict out-of-model geometry test `npm run test:vascular-shape-acceptance` exits nonzero when geometry fails. Core standalone experiments executed; combined new CI and native testing not yet verified. Next technical gates: exact discrete tangent/adjoint verification across locations, model-class uncertainty, independent blind shapes, physical phantom validation. Human or clinical use remains out of scope.
+
+
+## Discrete tangent propagation and connected/multi-component geometry
+Verified preceding commit dbc8384a05e8c5aebc731ed431dd4001690f7f31: RF Research CI 49382444316 and Mobile CI 49382444458 completed successfully.
+
+New tangentVolume propagates directional derivatives of all E, H and Debye auxiliary states through the exact implemented discrete update, at the baseline material model away from nondifferentiable epsilon-infinity and conductivity clamps. The tangent of E_next includes den*((d_epsilon-d_g)*E_old-(d_epsilon+d_g)*E_next), with d_g = d_sigma*112.9409067*dt/2; source, damping and pole coefficients held fixed. Normalized complex derivative outputs use the same pulse Fourier convention. This is a forward-mode Jacobian-vector product (Jv), not a full Jacobian, reverse-mode adjoint, or independently validated Maxwell solver. It duplicates the forward update; regression checks against tissueVolume are necessary to prevent divergence. Source subsets are explicitly labeled and rejected by existing full-array inversions; defaults unchanged.
+
+Executed 800-step central-difference comparisons, each 42 directed complex observations (two selected transmitters, seven other receivers, three frequencies, includes colocated cross-polarization if applicable):
+| Direction | Sources | Relative tangent error vs central difference | Even residual / odd response |
+|---|---|---:|---:|
+| Center de=.1, ds=.001 S/m | 0,6 | 4.6140e-7 | 4.4306e-4 |
+| (8,0,0) de=.02 and (0,4,0) ds=.0004 S/m | 1,7 | 9.7192e-7 | 2.4892e-4 |
+
+The earlier approximate kernel had ~15% relative error for a different channel set and combined central direction; not a controlled identical-channel comparison. New result verifies local discrete differentiation only. It is not yet used to form an exact full-volume inverse and no physical uncertainty estimate follows.
+
+Connected mask search: 4 mm lattice, beam width 6, up to 48 voxels, two shared signed contrast coefficients, approximate Born columns, training-only two-parameter bounded fits and fixed voxel-count penalty .0015. Optional maxComponents=2 allows residual-ranked new seeds (up to 12) with additional component penalty .01; a single component remains allowed. No supplied true mask. These are restricted piecewise-constant shape models, not arbitrary material fields. Same simulated known reference and target, 78 complex observations, grouped physical site-pair holdout. Synthetic targets are additive material patches (de=5, ds=.3), noiseless, no independent phantom. Shape metrics: binary Dice on common 4 mm lattice, centroid error (NOT prior peak error), and six-neighbor connected component count. Endpoint/junction voxel counts are lattice descriptors, not vessel topology.
+
+| Synthetic case | Max components | Dice | Centroid error mm | Held-out explained energy | Recovered / actual voxel count |
+|---|---:|---:|---:|---:|---:|
+| Elongated | 1 | .625 | 0 | .99003 | 5 / 11 |
+| Branched | 1 | .92308 | .6880 | .98941 | 13 / 13 |
+| Two separated | 1 | .51429 | .46657 | .95356 | 21 / 14 |
+| Two separated | 2 | .600 | 0 | .98287 | 6 / 14 |
+| Branched | 2 | .89655 | .59367 | .98974 | 16 / 13 |
+
+Two-component option recovers 2/2 components on separated case and 1/1 on branched case; branched endpoint voxels 3/3, junction voxels 3/1 (wrong). Single-component model necessarily creates a false connection or omits a region on separated case. Clean reference abstains. All positive signal fits pass their exploratory gate; elongated and separated masks fail Dice >=.8. For branched cases the limited mask criterion (centroid error <=4 mm, Dice>=.8, correct component count) passes; complete topology not established. Known development cases only. The previous sphere-only elongated case had Dice .19565; connected prior improves it but still fails.
+
+Connected Shape Lab: explicit synthetic truth comparison, one/two component option, axial slice masks and lattice topology metrics. No device performance verification. Regression `npm run test:vascular-connected`; geometry acceptance `npm run test:vascular-connected-acceptance` fails if mask criteria fail. Whole new CI pending; individual numerical cases executed. One initial all-source perturbation comparison timed out, so source-subset verification was implemented. Full exact Jacobian/adjoint, integration of Jv into inversion, independent external 3D numerical benchmark, broader blinded shapes/noise, measured calibration/phantom data and physical validation remain release blockers. No medical or human use.

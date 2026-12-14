@@ -24,7 +24,7 @@
     "test:vascular-nonlinear": "node --experimental-strip-types scripts/check-vascular-nonlinear.mjs",
     "test:vascular-dispersive": "node --experimental-strip-types scripts/check-vascular-dispersive.mjs",
     "test:vascular-rf-dataset": "node --experimental-strip-types scripts/check-vascular-rf-dataset.mjs",
-    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive && npm run test:vascular-volume && npm run test:vascular-calibrated && npm run test:vascular-dispersive-inverse && npm run test:vascular-harmonic && npm run test:vascular-pulse-volume && npm run test:vascular-tissue-volume && npm run test:vascular-polarized && npm run test:vascular-shape-prior && npm run test:vascular-connected && npm run test:vascular-material-refinement",
+    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive && npm run test:vascular-volume && npm run test:vascular-calibrated && npm run test:vascular-dispersive-inverse && npm run test:vascular-harmonic && npm run test:vascular-pulse-volume && npm run test:vascular-tissue-volume && npm run test:vascular-polarized && npm run test:vascular-shape-prior && npm run test:vascular-connected && npm run test:vascular-material-refinement && npm run test:vascular-blind-phantom",
     "test:vascular-volume": "node --experimental-strip-types scripts/check-vascular-volume.mjs",
     "test:vascular-calibrated": "node --experimental-strip-types scripts/check-vascular-calibrated.mjs",
     "test:vascular-dispersive-inverse": "node --experimental-strip-types scripts/check-vascular-dispersive-inverse.mjs",
@@ -42,7 +42,8 @@
     "test:vascular-connected-acceptance": "node --experimental-strip-types scripts/check-vascular-connected.mjs --acceptance",
     "test:vascular-material-refinement": "node --experimental-strip-types scripts/check-vascular-material-refinement.mjs",
     "rf:release-check": "node scripts/check-vascular-release.mjs",
-    "rf:geometry-acceptance": "node scripts/check-vascular-release.mjs --run-geometry"
+    "rf:geometry-acceptance": "node scripts/check-vascular-release.mjs --run-geometry",
+    "test:vascular-blind-phantom": "node scripts/check-vascular-blind-phantom.mjs"
   },
   "dependencies": {
     "expo": "~57.0.8",

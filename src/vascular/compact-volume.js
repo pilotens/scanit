@@ -1,7 +1,7 @@
 // Explicit single-sphere prior; not unrestricted volume or anatomical imaging.
 import {buildPortSystem} from './polarized-volume.js';
 function fitCompact(ref,scan,{mode="polarized",radii=[4,6,8,10,12]}={}){
- if(!scan.finite||ref.array!==scan.array||ref.steps!==scan.steps||ref.freqs.join()!==scan.freqs.join()||JSON.stringify(ref.ports)!==JSON.stringify(scan.ports)||ref.spacing!==4||!Array.isArray(radii)||radii.length<1||radii.length>8||radii.some(r=>!Number.isFinite(r)||r<4||r>12))throw Error("Invalid compact configuration");
+ if(!Array.isArray(scan.sources)||scan.sources.length!==scan.ports.length||scan.sources.some((q,i)=>q!==i)||!scan.finite||ref.array!==scan.array||ref.steps!==scan.steps||ref.freqs.join()!==scan.freqs.join()||JSON.stringify(ref.ports)!==JSON.stringify(scan.ports)||ref.spacing!==4||!Array.isArray(radii)||radii.length<1||radii.length>8||radii.some(r=>!Number.isFinite(r)||r<4||r>12))throw Error("Invalid compact configuration");
  const {channels,train,held,cols,baseline,grid,diagnostics}=buildPortSystem(ref,mode),n=grid.length;
  const y=channels.flatMap(({k,a,b})=>[scan.data[k][a][2*b],scan.data[k][a][2*b+1]]).map((v,i)=>v-baseline[i]);
  const relative=Math.hypot(...y)/Math.max(1e-30,Math.hypot(...baseline)),e0=train.reduce((s,j)=>s+y[j]*y[j],0),h0=held.reduce((s,j)=>s+y[j]*y[j],0);

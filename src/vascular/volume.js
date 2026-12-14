@@ -34,10 +34,13 @@ function volumeSweep({target=null,collect=false,frequency=2,steps=800}={}){
  return {frequency,dx,dt,steps,sensors,grid:grid.map(({x,y,z})=>({x,y,z})),data,fields,finite};
 }
 
-function volumeImage(ref,scan){
- if(!ref.finite||!scan.finite||ref.frequency!==scan.frequency||ref.steps!==scan.steps||ref.fields.length!==ref.sensors.length)throw Error("Incompatible 3D sweeps");
+function volumeImage(ref,scan,{noise=0,seed=1}={}){
+ if(!ref.finite||!scan.finite||ref.frequency!==scan.frequency||ref.steps!==scan.steps||ref.fields.length!==ref.sensors.length||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed))throw Error("Incompatible 3D sweeps");
  const channels=[];for(let a=0;a<ref.sensors.length;a++)for(let b=a+1;b<ref.sensors.length;b++){channels.push({a,b,re:scan.data[a][2*b]-ref.data[a][2*b],im:scan.data[a][2*b+1]-ref.data[a][2*b+1],base:ref.data[a][2*b]**2+ref.data[a][2*b+1]**2});}
- const energy=channels.reduce((s,p)=>s+p.re*p.re+p.im*p.im,0),base=channels.reduce((s,p)=>s+p.base,0),theta=2*Math.PI*ref.frequency*ref.dt,ur=(Math.cos(theta)-1)/6,ui=-Math.sin(theta)/6;
+ const base=channels.reduce((s,p)=>s+p.base,0),sigma=noise*Math.sqrt(base/(2*channels.length));
+ let state=seed>>>0;const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return(state+.5)/4294967296;};const normal=()=>Math.sqrt(-2*Math.log(rand()))*Math.cos(2*Math.PI*rand());
+ for(const c of channels){c.re+=sigma*normal();c.im+=sigma*normal();}
+ const energy=channels.reduce((s,p)=>s+p.re*p.re+p.im*p.im,0),theta=2*Math.PI*ref.frequency*ref.dt,ur=(Math.cos(theta)-1)/6,ui=-Math.sin(theta)/6;
  const cells=ref.grid.map((p,i)=>{
  let cr=0,ke=0;
  for(const {a,b,re,im} of channels){const A=ref.fields[a],B=ref.fields[b];let pr=0,pi=0;for(let q=0;q<6;q+=2){const j=6*i+q;pr+=A[j]*B[j]-A[j+1]*B[j+1];pi+=A[j]*B[j+1]+A[j+1]*B[j];}

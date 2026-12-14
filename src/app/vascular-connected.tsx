@@ -1,4 +1,5 @@
 import { useState,useRef } from 'react';
+import { router } from 'expo-router';
 import { View,Text,Pressable,StyleSheet } from 'react-native';
 import { Screen } from '@/components/Screen';
 import { Card } from '@/components/Card';
@@ -19,7 +20,7 @@ export default function ConnectedScreen(){
  const truthTopo=result?maskTopology(result.truth):null;
  function map(cells:TissueVolumePatch[]){const keys=new Set(cells.map(p=>[p.x,p.y,p.z].join(',')));return <View style={styles.map}>{coords.map(y=><View key={y} style={styles.mapRow}>{coords.map(x=><View key={x} style={[styles.pixel,{backgroundColor:keys.has([x,y,slice].join(','))?'#dbbd72':'#101d30'}]}/>)}</View>)}</View>;}
  return <Screen title="Connected Shape Lab" subtitle="ScanIt RF Research · syntetiska 3D-masker">
- <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><Text style={styles.body}>Modellen söker en voxelmask med en eller högst två sammanhängande komponenter och två gemensamma materialkoefficienter. Ingen sfärmall, men ett starkt antagande om enhetlig kontrast. Tung simulering; kör helst på dator.</Text>
+ <Card><Text style={styles.warn}>FANTOMFORSKNING – INTE KROPPSAVBILDNING</Text><AppButton label="Öppna Material & Ambiguity Lab" secondary onPress={()=>router.push('/vascular-material-hypotheses')} /><Text style={styles.body}>Modellen söker en voxelmask med en eller högst två sammanhängande komponenter och två gemensamma materialkoefficienter. Ingen sfärmall, men ett starkt antagande om enhetlig kontrast. Tung simulering; kör helst på dator.</Text>
  <View style={styles.row}>{cases.map(c=><Pressable disabled={busy} key={c} style={[styles.chip,selected===c&&styles.active]} onPress={()=>{setSelected(c);reset();}}><Text style={styles.body}>{labels[c]}</Text></Pressable>)}</View>
  <View style={styles.row}>{([1,2] as const).map(v=><Pressable disabled={busy} key={v} style={[styles.chip,maxComponents===v&&styles.active]} onPress={()=>{setMaxComponents(v);reset();}}><Text style={styles.body}>Högst {v} komponenter</Text></Pressable>)}</View>
  <AppButton label={busy?'Beräknar…':'Rekonstruera syntetisk mask'} onPress={run}/>

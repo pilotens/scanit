@@ -112,3 +112,28 @@ Native-grid Dice is NOT a fair cross-grid comparison. Added commonLatticeDice: e
 App: RF Research > Volume & Wave Lab > Dispersive 3D Lab > Heterogeneous 3D Lab. Select inverse spacing and noise, inspect delta-epsilon, delta-sigma and combined contrast slices; both native and common lattice metrics. Heavy synchronous computation, no iPhone performance test. `npm run test:vascular-tissue-volume` regression; `npm run test:vascular-tissue-volume-acceptance` exits nonzero on geometry failure. New research CI job configured; whole new suite not yet verified.
 
 Remaining gates: more independent observations and polarizations, physically verified Jacobian at heterogeneous interfaces, mesh/time convergence and independent 3D solver benchmarks, improved inversion with controlled priors and robust noise/reference mismatch, independent blinded phantom tests, measured RF calibration and hardware integration. No physical or medical release.
+
+
+## Multi-polarization and information analysis
+Verified previous commit 4a2a85624f09cb026c0923aa5e1225568f424f5d: Mobile CI 49372508935 and RF Research CI 49372508919 both passed.
+
+Optional polarized array adds x-polarized virtual port at site 2 and y-polarized virtual port at site 5; same six physical positions, 8 excitation runs instead of 6, independently sample matching receive components. Exclude colocated port pairs. 78 complex observations vs 45; no additional physical antenna positions. Shared 4 mm forward/inverse lattice, 729 patches, 1458 real unknowns. Same simulated reference and scan used for nested array comparison, 800 steps. New linearized signed dual-parameter solver uses L2 ridge and optional group sparsity on scaled paired coefficients. Held-out partition groups ALL frequencies and polarizations of the same physical site pair; no fold leakage across those combinations. Still same numerical model, not independent validation. Standard and polarized training dimensions 72/132 real and holdout dimensions 18/24 real. Effective Jacobian dimensionality = trace(JJ^T)^2 / trace((JJ^T)^2) using training channels and parameter scales 10 and 0.4 S/m, not numerical rank or independent physical measurements.
+
+| Array | Complex observations | Effective dimensionality | Reference reciprocity relative error |
+|---|---:|---:|---:|
+| Standard | 45 | 10.7768 | .002753 |
+| Polarized | 78 | 15.5957 | .002638 |
+
+### Executed noiseless paired tests (L2 default)
+| Target | Array | Peak error mm | Common Dice | Training explained energy | Held-out explained energy |
+|---|---|---:|---:|---:|---:|
+| Central blood-like | standard | 0 | .7470 | .9456 | .8088 |
+| Central blood-like | polarized | 0 | .7294 | .9652 | .9432 |
+| Off-grid blood-like | standard | 5.916 | .6441 | .9516 | .9146 |
+| Off-grid blood-like | polarized | 5.916 | .6154 | .9645 | .8970 |
+
+All four pass signal gates but fail geometry (Dice >= .8 and maximum error <=4 mm). Known synthetic noise-only .001 seed27 abstains for both arrays. Extra polarization improves modeled information metric and central held-out fit, not geometric recovery in these two cases. Different number of channels and source polarizations; no physical resolution claim.
+
+Off-grid target exploratory group sparsity (polarized): coefficient .025 gives Dice .7037, held-out explained energy .9175; coefficient .075 gives Dice .7273, held-out .9008. Both peak error 5.916 mm. Default retained L2, no selection on truth for production. Group sparsity is a separate user-selectable option. A small numerical perturbation at (0,0,0), de=.1, ds=.001 S/m compared with approximate complex Jacobian across 78 observations: relative prediction error .15283, signed coherence .98880, norm ratio 1.02174. Only one location, step size and combined perturbation; approximate Jacobian requires further validation. No exact Jacobian or independent 3D Maxwell verification.
+
+App: Heterogeneous 3D Lab > Polarization & Information Lab. New regression and separate acceptance command (`npm run test:vascular-polarized`, `npm run test:vascular-polarized-acceptance`). New CI job configured. Standalone core results executed; entire latest suite and native performance not yet verified. No actual RF data, no patient imaging. Geometry and physical acceptance remain failed/unverified.

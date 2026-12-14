@@ -10,7 +10,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "mvp:check": "node scripts/mvp-check.mjs && npm run test:exports && npm run test:wake && npm run test:vascular && npm run test:vascular-geometry && npm run test:vascular-topology && npm run test:vascular-fdtd && npm run test:vascular-fullwave && npm run test:vascular-tomography && npm run test:vascular-rf-dataset",
+    "mvp:check": "node scripts/mvp-check.mjs && npm run test:exports && npm run test:wake && npm run test:vascular && npm run test:vascular-geometry && npm run test:vascular-topology && npm run test:vascular-fdtd && npm run test:vascular-fullwave && npm run test:vascular-tomography && npm run test:vascular-rf-dataset && npm run test:vascular-calibrated",
     "test:exports": "node --experimental-strip-types scripts/check-measurement-export.mjs",
     "test:wake": "node --experimental-strip-types scripts/check-screen-wake-lock.mjs",
     "test:vascular": "node --experimental-strip-types scripts/check-vascular.mjs",
@@ -24,8 +24,9 @@
     "test:vascular-nonlinear": "node --experimental-strip-types scripts/check-vascular-nonlinear.mjs",
     "test:vascular-dispersive": "node --experimental-strip-types scripts/check-vascular-dispersive.mjs",
     "test:vascular-rf-dataset": "node --experimental-strip-types scripts/check-vascular-rf-dataset.mjs",
-    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive && npm run test:vascular-volume",
-    "test:vascular-volume": "node --experimental-strip-types scripts/check-vascular-volume.mjs"
+    "test:vascular-research": "npm run test:vascular-tissue && npm run test:vascular-multiangle && npm run test:vascular-nonlinear && npm run test:vascular-dispersive && npm run test:vascular-volume && npm run test:vascular-calibrated",
+    "test:vascular-volume": "node --experimental-strip-types scripts/check-vascular-volume.mjs",
+    "test:vascular-calibrated": "node --experimental-strip-types scripts/check-vascular-calibrated.mjs"
   },
   "dependencies": {
     "expo": "~57.0.8",

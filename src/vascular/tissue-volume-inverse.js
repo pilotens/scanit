@@ -51,4 +51,19 @@ function assessTissueVolume(result,target){
  let tp=0,fp=0,fn=0;for(const c of result.cells){const a=Math.hypot(c.x-target.x,c.y-target.y,c.z-target.z)<=target.r,b=p.magnitude>1e-8&&c.magnitude>=.5*p.magnitude;if(a&&b)tp++;else if(b)fp++;else if(a)fn++;}
  return {error,dice:2*tp+fp+fn?2*tp/(2*tp+fp+fn):null};
 }
-export { fitTissueVolume,assessTissueVolume };
+
+// Compare reconstruction patches on the identical 4 mm forward lattice, including unmodeled margin.
+function commonLatticeDice(result,target){
+ if(!target)return null;
+ const {spacing,peak,cells}=result,lookup=new Map(cells.map(p=>[[p.x,p.y,p.z].join(','),p.magnitude]));
+ let tp=0,fp=0,fn=0;
+ for(let z=-20;z<=20;z+=4)for(let y=-20;y<=20;y+=4)for(let x=-20;x<=20;x+=4){
+  const key=[x,y,z].map(v=>spacing*Math.floor((v+spacing/2)/spacing)).join(',');
+  const a=Math.hypot(x-target.x,y-target.y,z-target.z)<=target.r;
+  const b=peak.magnitude>1e-8&&(lookup.get(key)??0)>=.5*peak.magnitude;
+  if(a&&b)tp++;else if(b)fp++;else if(a)fn++;
+ }
+ return 2*tp+fp+fn?2*tp/(2*tp+fp+fn):null;
+}
+
+export { fitTissueVolume,assessTissueVolume,commonLatticeDice };

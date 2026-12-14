@@ -44,3 +44,20 @@ Executed standalone:
 | Deep, front+sides, .6/1/1.4 GHz, 3 updates | 4 mm | 0.3846 | 0.2180 | experimental fit |
 
 Front vs front+sides changes sensor configuration, frequency count and iterations, so improvements cannot be attributed to geometry alone. Deep-shape acceptance remains unmet. The comparison between narrowband and dispersive implementations is a model-mismatch experiment, not an independent full-wave benchmark. UI selector and `npm run test:vascular-dispersive-inverse` added. 3D dispersive integration remains incomplete.
+
+
+## Direct harmonic verification and geometry acceptance
+frequencySweep solves the discrete complex steady-state equations directly by banded LU, no time stepping. It implements both frozen material coefficients and the harmonic response of the trapezoidal Debye auxiliary states, including the same sponge damping and additive point-source convention as the time-domain solver. It shares the discretization, material library and geometry with FDTD: this is a separately implemented numerical verification, not an external physical benchmark. No-pivot LU is checked against the original matrix residual; ill-conditioned pivots or excessive residual cause failure.
+
+Executed planar/bounded reference comparisons, front geometry, 1/1.4 GHz: frozen time vs harmonic relative complex cross-channel L2 difference 0.8789%; dispersive pulse vs harmonic 0.06161%. Maximum direct linear-system residuals approximately 6.2e-15 and 6.4e-15. These establish internal consistency in this configuration, not mesh or physical accuracy.
+
+Two separate harmonic-generated target scans reconstructed with the time-domain dispersive inverse:
+| Target | Peak location error | Dice | Held-out squared error / initial | Geometry acceptance |
+|---|---:|---:|---:|---|
+| (-12,28), 6x6 mm semiaxes | 4.00 mm | 0.6207 | 0.1774 | FAIL |
+| (-7,35), 5x7 mm semiaxes | 5.10 mm | 0.5263 | 0.3756 | FAIL |
+
+Target geometry/material name is not supplied to the inverse; both solvers share the same discrete physics. The second target center lies between reconstruction grid points. Exploratory research acceptance criteria selected here: peak error <=4 mm and Dice >=0.80, plus accepted model fit. These are engineering targets, not clinical requirements. Both fail. `npm run test:vascular-harmonic` tests numerical consistency and reports geometry; `npm run test:vascular-geometry-acceptance` returns nonzero on geometry failure. Ordinary green CI cannot override failed geometry acceptance.
+
+### Remaining release decisions
+The 2D dispersive forward and nonlinear inverse are now integrated; 3D dispersive nonlinear integration remains incomplete. The calibrated-library method is a separate measured-data-compatible path; no measured library has been supplied or verified. The direct harmonic check verifies discrete equations, not an independent external solver, physical phantom or anatomy. Do not mark the project finished or release for body scanning.

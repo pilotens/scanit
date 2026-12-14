@@ -205,3 +205,21 @@ Blind phantom protocol: separate prediction and scoring stages for the measured-
 See docs/vascular-blind-phantom.md for file contract and use.
 
 Release gates recorded in docs/vascular-release-gates.json. npm run rf:release-check reports blockers and exits nonzero; npm run rf:geometry-acceptance runs all six strict geometry commands and preserves each result (always blocks physical/clinical release). Status entries are documented evidence, not fresh test results. No automated authority to authorize body scanning. Full exact inversion, geometry, external numerical benchmarks, real hardware acquisition/calibration, blind physical phantom validation, native performance and human exposure/regulatory/clinical review remain blockers. No human or medical use.
+
+
+## Exact regional inversion and training-only seed discovery
+Previous commit 45634a82a429c6227f809af6f4cdccdead600c90: RF Research CI 49396458380 and Mobile CI 49396458364 both completed successfully.
+
+refineRegions extends the exact discrete Jv Gauss-Newton method to 1–4 disjoint supplied spatial regions (up to 80 cells total). Each region has independent nonnegative epsilon-infinity and static conductivity shifts; one exact derivative per scaled basis direction, regularized small normal equations, training-only full forward line search. The source split excludes reciprocal validation-site pairs. Parameter bounds de 0–20, ds 0–.8 S/m; no relaxation-pole estimation. The effective dimension uses the participation ratio of the scaled Jacobian Gram matrix, not exact numerical rank. A pruning option proposes removing regions below 5% of the maximum scaled amplitude and accepts the removal only when a new full forward prediction increases training squared residual by at most .001 of the original reference residual. Validation is not used to select updates or pruning.
+
+Executed known-region synthetic case (two voxels each, A x=-8,-4; B x=4,8; y=z=0, 800 steps, train source 0, validation source 1, one update):
+| Model | Training explained energy | Validation explained energy |
+|---|---:|---:|
+| Shared material coefficients | .9553012 | .7745427 |
+| Independent coefficients | .9995670 | .9987215 |
+| Three regions with decoy, after pruning | .9994630 | .9988751 |
+Independent A estimated de=5.86050, ds=.334798 (truth 6/.35), B de=2.17148, ds=.0823392 (truth 2/.08). Four parameter effective dimension 2.443, 36 real training values. Decoy (0,8,0),(0,12,0) reduced to de=.07887, ds=0 before pruning and exactly zero after; remaining four coordinates equal known truth. This is a fixed-basis experiment, not evidence of unknown-shape recovery. No added noise, external solver or instrument.
+
+discoverRegionSeeds greedily fits approximate Born response templates consisting of one voxel or a face-adjacent pair. All locations generated from reconstruction grid, not supplied truth. Training-only observations, positive coefficients, nonoverlapping seeds, maximum 3 regions by default, minimum per-step gain .015 of initial training energy. Uses full reference fields and selected measured sources; excludes validation-site pairs. discoverAndRefine passes these seeds into exact regional refinement, then applies explicit residual gate. Executed discovery: strong region correct; weaker region wrongly placed at (12,4,0),(12,4,4). Linear training explained energy .984768; exact refinement training .995780, validation .911452. Raw mask Dice .5 (two of four voxels correct). At the same illustrative .12 normalized residual-norm tolerance used for earlier hypothesis testing, correct known-region model receives conditional support (.03576 validation residual norm), wrong automatic model is vetoed (.29757). Not a calibrated noise budget; veto does not recover the omitted region or guarantee geometric correctness. No claim of unrestricted tomography.
+
+Regional Inverse Lab added under Material & Ambiguity Lab, heavy runs web-only pending device testing. New regression npm run test:vascular-regions covers uniform/separate coefficients, decoy removal, wrong automatic mask and veto, validation-data mutation invariance and null. Core numerical stages executed separately; complete new combined CI not yet verified. Full-volume exact inversion, automatic geometry, broader noisy/independent cases, physical measured RF data and all existing release gates remain incomplete.

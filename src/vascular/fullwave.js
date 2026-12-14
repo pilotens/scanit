@@ -1,7 +1,8 @@
 // Synthetic 2D FDTD multi-static reference-field imaging. No human measurements, physical antenna or validated tissue model.
-function sweep({background="layered",target=null,dx=2,steps=1100,collect=false,layerShift=0}={}){
+function sweep({background="layered",target=null,targets=null,dx=2,steps=1100,collect=false,layerShift=0}={}){
  if(!["uniform","layered"].includes(background)||![2,1].includes(dx)||!Number.isInteger(steps)||steps<400||steps>2400||!Number.isFinite(layerShift)||Math.abs(layerShift)>4)throw Error("Invalid sweep settings");
- if(target!==null&&(![target.x,target.z,target.r,target.delta].every(Number.isFinite)||target.r<2||target.r>16||Math.abs(target.x)>32||target.z<16||target.z>65||target.delta<=0||target.delta>12))throw Error("Invalid inclusion");
+ const inclusions=targets===null?(target===null?[]:[target]):targets;
+ if((targets!==null&&target!==null)||!Array.isArray(inclusions)||inclusions.length>4||inclusions.some(t=>!t||![t.x,t.z,t.r,t.delta].every(Number.isFinite)||t.r<2||t.r>16||Math.abs(t.x)>32||t.z<16||t.z>65||t.delta<=0||t.delta>12))throw Error("Invalid inclusion");
  const dt=.002*dx,S=299.792458*dt/dx,nx=160/dx,ny=140/dx,n=nx*ny;
  const ax=[-42,-28,-14,0,14,28,42],freqs=[1,1.5,2,2.5,3],antenna=ax.map(x=>Math.round((x+80)/dx)+Math.round(30/dx)*nx);
  const grid=[];for(let z=12;z<=72;z+=4)for(let x=-36;x<=36;x+=4)grid.push({x,z,i:Math.round((x+80)/dx)+Math.round((z+30)/dx)*nx});
@@ -9,7 +10,7 @@ function sweep({background="layered",target=null,dx=2,steps=1100,collect=false,l
  const material=z=>background==="uniform"?[6,.025]:z<0?[3,.005]:z<6?[8,.06]:z<18+layerShift?[4,.025]:[10,.09];
  for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
   const i=y*nx+x,xx=x*dx-80,z=y*dx-30;let [e,sigma]=material(z);
-  if(target&&Math.hypot(xx-target.x,z-target.z)<=target.r)e+=target.delta;
+  for(const t of inclusions)if(Math.hypot(xx-t.x,z-t.z)<=t.r)e+=t.delta;
   er[i]=e;const loss=sigma*112.9409067*dt/(2*e);
   a[i]=(1-loss)/(1+loss);b[i]=S/(e*(1+loss));
   const edge=Math.min(x,y,nx-1-x,ny-1-y)*dx;damp[i]=Math.exp(-.16*Math.max(0,(22-edge)/22)**3);
@@ -40,7 +41,7 @@ function sweep({background="layered",target=null,dx=2,steps=1100,collect=false,l
  return {background,dx,dt,steps,ax,freqs,grid:grid.map(({x,z,i})=>({x,z,eps:er[i]})),sourceSpectrum,fields,data,finite};
 }
 
-function imageFromSweeps(ref,scan,{noise=0,seed=1,nuisance=[]}={}){
+function prepareImaging(ref,scan,{noise=0,seed=1,nuisance=[]}={}){
  if(ref.background!==scan.background||ref.dx!==scan.dx||ref.steps!==scan.steps||!ref.finite||!scan.finite||ref.fields.length!==ref.ax.length||!Number.isFinite(noise)||noise<0||noise>.1||!Number.isInteger(seed))throw Error("Incompatible sweeps");
  const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
  const div=(a,b)=>mul(a,[b[0]/(b[0]**2+b[1]**2),-b[1]/(b[0]**2+b[1]**2)]);
@@ -65,7 +66,7 @@ function imageFromSweeps(ref,scan,{noise=0,seed=1,nuisance=[]}={}){
  const project=v=>{for(const u of basis){const d=v.reduce((s,a,i)=>s+a*u[i],0);for(let i=0;i<v.length;i++)v[i]-=d*u[i];}return v;};
  project(y);
  const energy=y.reduce((s,v)=>s+v*v,0);
- const cells=ref.grid.map((p,i)=>{
+ const kernels=ref.grid.map((p,i)=>{
  const kernel=[];
  for(let j=0;j<channels.length;j++){
  const {tx,rx,k}=channels[j],w=2*Math.PI*ref.freqs[k]*ref.dt;
@@ -74,11 +75,16 @@ function imageFromSweeps(ref,scan,{noise=0,seed=1,nuisance=[]}={}){
  kernel.push(g[0],g[1]);
  }
  project(kernel);
- const cr=kernel.reduce((s,v,i)=>s+v*y[i],0),ke=kernel.reduce((s,v)=>s+v*v,0);
- return {x:p.x,z:p.z,score:energy>1e-20&&ke>1e-20?Math.min(1,Math.max(0,cr/Math.sqrt(energy*ke))):0};
+ return kernel;
  });
+ return {y,kernels,channels,grid:ref.grid,energy,refEnergy,rawEnergy,nuisanceRank:basis.length};
+}
+
+function imageFromSweeps(ref,scan,options={}){
+ const {y,kernels,channels,grid,energy,refEnergy,rawEnergy,nuisanceRank}=prepareImaging(ref,scan,options);
+ const cells=grid.map((p,i)=>{const kernel=kernels[i];const cr=kernel.reduce((s,v,i)=>s+v*y[i],0),ke=kernel.reduce((s,v)=>s+v*v,0);return {x:p.x,z:p.z,score:energy>1e-20&&ke>1e-20?Math.min(1,Math.max(0,cr/Math.sqrt(energy*ke))):0};});
  const peak=cells.reduce((a,b)=>b.score>a.score?b:a),rel=Math.sqrt(energy/Math.max(refEnergy,1e-20));
- return {cells,peak,relativeResidual:rel,rawRelativeResidual:Math.sqrt(rawEnergy/Math.max(refEnergy,1e-20)),nuisanceRank:basis.length,detected:rel>.0001&&peak.score>.25,channels:channels.length};
+ return {cells,peak,relativeResidual:rel,rawRelativeResidual:Math.sqrt(rawEnergy/Math.max(refEnergy,1e-20)),nuisanceRank,detected:rel>.0001&&peak.score>.25,channels:channels.length};
 }
 
 function evaluate(image,target){
@@ -88,4 +94,4 @@ function evaluate(image,target){
  for(const p of image.cells){const truth=Math.hypot(p.x-target.x,p.z-target.z)<=target.r,mask=image.detected&&p.score>=image.peak.score*.5;if(truth&&mask)tp++;else if(mask)fp++;else if(truth)fn++;}
  return {error,dice:2*tp+fp+fn?2*tp/(2*tp+fp+fn):null,correctNegative:null};
 }
-export { sweep, imageFromSweeps, evaluate };
+export { sweep, imageFromSweeps, evaluate, prepareImaging };

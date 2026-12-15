@@ -1,0 +1,29 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ScanIt · UWB diagnostics</title><style>body{font:16px system-ui;max-width:760px;margin:auto;padding:20px;background:#101b2c;color:#e8f0f7}section{background:#1b2b40;padding:16px;border-radius:12px;margin:12px 0}button,input{font:inherit;max-width:100%}button{background:#8ad9ce;color:#10243a;border:0;border-radius:8px;padding:12px;width:100%;margin-top:10px}button:disabled{opacity:.5}pre{white-space:pre-wrap;overflow-wrap:anywhere}canvas{width:100%;height:180px;background:#101b2c}</style><h1>ScanIt / UWB Diagnostics</h1><p>Offline inspektion av eget, lokalt exporterat diagnostikutdrag. Ingen uppladdning. Inga radiosignaler sänds här.</p><section><strong>Avståndsdata, inte anatomisk avbildning</strong><p>Importera endast ett filtrerat textutdrag från nearbyd. Hela sysdiagnose-arkiv kan innehålla mycket känslig information och ska inte laddas upp eller sparas på GitHub. Fält för kanalrespons identifieras som kandidater, inte verifierade rådata.</p><input id="file" type="file" accept=".txt,.log,text/plain"><button id="clear">Rensa</button><button id="save" disabled>Exportera minimerat resultat</button><p id="status" role="status">Ingen fil vald.</p></section><section><h2>Resultat</h2><pre id="result">Ingen analys.</pre><canvas id="plot" width="760" height="180" aria-label="Driverns rapporterade avstånd per observation"></canvas><p>Endast rapporterade avståndsvärden från drivrutinsloggar, i observationsordning. Ingen tidsskala eller djupbestämning.</p></section><script>
+function inspectUwb(text){
+ if(typeof text!=="string"||text.length>16*1024*1024)throw Error("Expected text <=16 MiB");
+ const samples=[],counts={rangingMetrics:0,solutionRange:0,possibleChannelMetrics:0,invalidRange:0},fields=new Set();
+ const channelKeys=["CIR","CIRSamples","ChannelImpulseResponse","FirstPathIndex","FirstPathPower","RxPower","PreambleCount","NoiseStd","CSI","IQSamples"];
+ for(const line of text.split(/\r?\n/)){
+  if(line.length>65536||!/\bnearbyd\b/i.test(line))continue;
+  const metric=/\bMeasEngMetricsCalculator\s*::\s*checkCirMetrics\b/i.test(line);
+  const sol=/\[\s*Solution Provider\s*\]/i.test(line);
+  if(!metric&&!sol)continue;
+  if(metric)counts.rangingMetrics++;
+  if(sol)counts.solutionRange++;
+  const present=channelKeys.filter(k=>new RegExp("\\b"+k+"\\s*[:=]","i").test(line));
+  if(present.length){counts.possibleChannelMetrics++;present.forEach(k=>fields.add(k))}
+  const num="([+-]?(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:[eE][+-]?\\d+)?)";
+  const m=metric?line.match(new RegExp("\\bRangeMsmt\\s*[:=]?\\s+"+num+"(?=\\s|[,;]|$)","i")):line.match(new RegExp("\\br1\\s+range\\s*:\\s*"+num+"\\s*m\\b","i"));
+  if(!m)continue;
+  const value=Number(m[1]);
+  if(!Number.isFinite(value)||Math.abs(value)>10000){counts.invalidRange++;continue}
+  samples.push({index:samples.length,kind:metric?"driver-range":"solution-provider-range",distanceMeters:value});
+ }
+ const driver=samples.filter(s=>s.kind==="driver-range").map(s=>s.distanceMeters),sorted=[...driver].sort((a,b)=>a-b);
+ const median=sorted.length?(sorted[Math.floor((sorted.length-1)/2)]+sorted[Math.ceil((sorted.length-1)/2)])/2:null;
+ return {schema:"scanit.rf.uwb-diagnostics.v1",source:"user-imported-diagnostic-text-unverified",status:driver.length?"driver-range-observed":counts.rangingMetrics?"metrics-without-readable-range":"no-driver-range-established",counts,possibleFieldNames:[...fields].sort(),summary:{driverCount:driver.length,medianDriverRangeMeters:median},samples,rawCoherentRF:false,channelImpulseResponseVerified:false,anatomicalImaging:false,scope:"Diagnostic peer-ranging scalars, not raw RF echoes. Field names alone do not establish channel samples. Input log provenance is not authenticated."};
+}
+const $=id=>document.getElementById(id);let last=null,generation=0;function clear(){generation++;last=null;$("file").value="";$("save").disabled=true;$("result").textContent="Ingen analys.";$("status").textContent="Ingen fil vald.";const c=$("plot");c.getContext("2d").clearRect(0,0,c.width,c.height)}
+$("clear").onclick=clear;$("file").onchange=async()=>{const f=$("file").files?.[0];clear();if(!f)return;const token=generation;try{if(f.size>16*1024*1024)throw Error("Max 16 MiB");const value=inspectUwb(await f.text());if(token!==generation)return;last=value;$("save").disabled=false;$("status").textContent="Analys klar. Ingen rå RF verifierad.";const {samples,...summary}=value;$("result").textContent=JSON.stringify(summary,null,2);const a=samples.filter(s=>s.kind==="driver-range"),c=$("plot"),g=c.getContext("2d");if(a.length){let min=Infinity,max=-Infinity;for(const s of a){min=Math.min(min,s.distanceMeters);max=Math.max(max,s.distanceMeters)}g.strokeStyle="#8ad9ce";g.beginPath();for(let i=0;i<a.length;i++){const x=8+(c.width-16)*i/Math.max(1,a.length-1),y=c.height-8-(c.height-16)*(a[i].distanceMeters-min)/Math.max(.001,max-min);i?g.lineTo(x,y):g.moveTo(x,y)}g.stroke();if(a.length===1){g.fillStyle="#8ad9ce";g.fillRect(6,c.height-10,4,4)}}}catch(e){if(token===generation)$("status").textContent=e.message}};
+$("save").onclick=()=>{if(!last)return;const url=URL.createObjectURL(new Blob([JSON.stringify(last)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="scanit-uwb-diagnostics.json";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)};
+</script></html>

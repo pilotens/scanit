@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, Platform } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
 import { Card } from '@/components/Card';
@@ -21,6 +21,7 @@ export default function DashboardScreen() {
     <Screen
       title="ScanIt"
       subtitle="Verkliga iPhone-sensorer och separat forskningssimulering">
+      {Platform.OS === 'web' && <Card><Text style={styles.warningTitle}>Optisk kärlforskning – verklig kamera</Text><Text style={styles.warningBody}>Ytlig färgkontrast och periodisk färgvariation. Ingen anatomisk diagnos.</Text><AppButton label="Öppna optisk kärlforskning" onPress={() => { const url = new URL(window.location.href); url.search = ''; url.hash = ''; if (!url.pathname.endsWith('/')) url.pathname += '/'; window.location.assign(new URL('vascular-optics.html', url).href); }} /></Card>}
       <Card muted><Text style={styles.warningTitle}>Verklig mätning: välj rörelsemätning nedan</Text><Text style={styles.warningBody}>Övriga värden och den anatomiska rekonstruktionen är demo. iPhone kan inte avbilda inre organ utan extern utrustning.</Text></Card>
       <Card style={styles.hero}>
         <View style={styles.heroHeader}>

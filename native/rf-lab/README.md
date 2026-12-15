@@ -1,0 +1,12 @@
+# Native RF acquisition — first public API implementation
+Independent iOS SwiftUI research target, not part of Expo Go. Open on Mac: install Xcode and xcodegen, cd native/rf-lab, xcodegen generate, open ScanItRF.xcodeproj; set personal signing team and run on physical iPhone. No external accessories to install; requires ambient BLE advertisers for measurements. No data leaves app except user-initiated file export. Uses stock CoreBluetooth radio, not an SDR. Foreground only, 30 seconds; duplicates requested (not guaranteed by hardware), invalid RSSI rejected, per-capture ephemeral emitter number, timestamp and optional device attitude. No payloads or permanent identifiers. Radio remains under OS control. UWB capability check does not initiate ranging. No medical use or body contact required.
+ 
+Public API evidence reviewed 2026-12-15:
+- https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/scanforperipherals(withservices:options:) — repeated discovery callbacks and RSSI.
+- https://developer.apple.com/documentation/technotes/tn3111-ios-wifi-api-overview — documented Wi-Fi use cases, no CSI/IQ API.
+- https://developer.apple.com/documentation/nearbyinteraction — peer distance/direction, no monostatic reflection.
+- https://developer.apple.com/videos/play/wwdc2026/369/ — Bluetooth Channel Sounding on N1 devices, phase-based ranging requires compatible connected peer. Not supported on iPhone 15 Pro Max. CoreBluetooth public result is distance, not per-tone phase.
+- https://github.com/seemoo-lab/nexmon_csi — actual CSI extractor but supported chip/firmware list does not establish support for modern iPhone. No jailbreak or firmware modifications implemented.
+- https://apps.apple.com/us/app/magicsdr-sdr-radio-receiver/id1563954272 — remote SDR server/external radio model, not iPhone RF front end.
+ 
+Gate: RSSI exports must not be passed to calibrated tomography as S-parameters, IQ, CSI or CIR. Ambient signals can be tested for repeatable attenuation with fixed geometry, not depth resolution. No public raw coherent monostatic RF path established. To investigate further, request technical reference from Apple via https://developer.apple.com/support/ios-interoperability/ about raw UWB CIR, Wi-Fi CSI, per-antenna IQ and supported research access. Not submitted. No proof of hardware feasibility. Native build workflow added; physical iPhone measurement and CI success not yet verified.

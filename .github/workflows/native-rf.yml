@@ -1,0 +1,15 @@
+name: Native RF Lab
+on:
+  push:
+    branches: [feature/native-rf-acquisition]
+    paths: ['native/rf-lab/**', '.github/workflows/native-rf.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+        working-directory: native/rf-lab
+      - run: xcodebuild -project native/rf-lab/ScanItRF.xcodeproj -scheme ScanItRF -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build

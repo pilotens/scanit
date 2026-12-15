@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import vm from 'node:vm';
+const html=readFileSync(new URL('../public/vascular-optics.html',import.meta.url),'utf8');const script=html.split('<script>')[1].split('</script>')[0];new vm.Script(script);
+const {contrast,analyzeOptics}=vm.runInThisContext(script.split('const $=id=>')[0]+';({contrast,analyzeOptics})');
+const n=16, make=(mode)=>Array.from({length:500},(_,i)=>{const t=i/25;return {t,motion:mode==="motion"?8:0,rgb:Array.from({length:n},(_,j)=>{const a=mode==="flat"?0:Math.sin(2*Math.PI*1.2*t)*(1+j/16);return [150+.1*a,110+1.6*a,90+.15*a]}).flat()}});
+const a=analyzeOptics(make("pulse"),n);assert.equal(a.status,"periodic-color-variation-observed");assert.ok(Math.abs(a.dominantFrequencyHz-1.2)<.06);assert.equal(a.anatomicalImaging,false);assert.equal(analyzeOptics(make("flat"),n).status,"insufficient-signal");assert.equal(analyzeOptics(make("motion"),n).status,"insufficient-signal");assert.equal(analyzeOptics(make("pulse").slice(0,100),n).status,"insufficient-signal");const x=contrast(new Uint8Array([150,100,90,255,150,140,90,255]),2,1);assert.ok(x.values[0]>x.values[1]);assert.equal(contrast(new Uint8Array([255,0,0,255]),1,1).valid[0],0);const bad=make("pulse");bad[30].t=bad[29].t;assert.equal(analyzeOptics(bad,n).status,"insufficient-signal");const dark=make("pulse").map(r=>({...r,rgb:r.rgb.map(v=>v*.1)}));assert.equal(analyzeOptics(dark,n).status,"insufficient-signal");console.log("PASS 10 optical assertions");

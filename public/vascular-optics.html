@@ -1,0 +1,74 @@
+<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ScanIt · Kärlforskning</title><style>body{font:16px system-ui;background:#0d1928;color:#edf4fa;max-width:680px;margin:auto;padding:16px}section{background:#1b2c40;border-radius:14px;padding:15px;margin:12px 0}h1{font-size:26px}h2{font-size:19px}button{width:100%;margin:5px 0;border:0;border-radius:10px;padding:13px;font:inherit;font-weight:650;background:#8bd8cb;color:#10243a}button:disabled{opacity:.45}video,canvas{width:100%;max-height:360px;object-fit:contain;background:#0d1928;border-radius:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere}small{color:#c1cedb}input{max-width:100%;font:inherit}</style><h1>ScanIt · Optisk kärlforskning</h1><p>Enbart telefonens kamera och befintlig akustisk filanalys. Ingen anatomisk diagnos.</p><section><strong>Ytlig färgkontrast – inte verifierade kärl</strong><p>Rikta bakre kameran mot handrygg eller underarm i jämnt dagsljus. Håll telefonen stilla utan hudkontakt. Inga bilder laddas upp. Inga bilder sparas automatiskt. Skuggor, hår och pigment kan ge samma kontrast.</p><button id="open">Starta kamera</button><button id="stop" disabled>Stäng kamera</button><video id="video" playsinline muted></video><canvas id="contrast" width="320" height="240"></canvas><small>Bearbetad röd/grön-kontrast, automatiskt skalad. Inte anatomisk segmentation.</small><button id="capture" disabled>Samla färgvariation i 25 sekunder</button><p id="status" role="status">Kamera av.</p></section><section><h2>Relativ periodisk färgvariation</h2><canvas id="map" width="320" height="240"></canvas><pre id="result">Ingen mätning.</pre><small>Färg visar relativ periodisk signal i bildrutor, inte blodflöde, perfusion i absoluta enheter eller kärlförträngning. Grått = ej etablerad signal.</small><button id="export" disabled>Exportera mätdata (JSON)</button></section><section><h2>Akustisk forskningsdata</h2><p>Importera en lokal mono PCM16 WAV 44–96 kHz för den befintliga 21 kHz-bärvågsanalysen. Ingen aktiv ljudsändning eller mikrofoninspelning. Resultatet är inte en flödesmätning.</p><input id="wav" type="file" accept=".wav,audio/wav"><pre id="acoustic">Ingen fil.</pre><button id="audioExport" disabled>Exportera akustisk analys</button><p><a style="color:#8bd8cb" href="https://github.com/Phonotonos/Phonotonos/blob/main/DataExample/sample.wav" target="_blank" rel="noopener">Phonotonos originalinspelning</a></p></section><script>
+function contrast(rgba,w,h){
+ if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>1e6||rgba.length!==w*h*4)throw Error("Invalid image");
+ const out=new Float32Array(w*h),valid=new Uint8Array(w*h);for(let i=0;i<out.length;i++){const r=rgba[i*4],g=rgba[i*4+1],b=rgba[i*4+2];if(Math.min(r,g,b)>12&&Math.max(r,g,b)<245){out[i]=(r-g)/(r+g+1);valid[i]=1}}
+ const sorted=Array.from(out.filter((_,i)=>valid[i])).sort((a,b)=>a-b);const lo=sorted[Math.floor(sorted.length*.05)]??0,hi=sorted[Math.floor(sorted.length*.95)]??0;return {values:out,valid,lo,hi};
+}
+function analyzeOptics(rows,n){
+ const fail=reason=>({status:"insufficient-signal",reason,tiles:[],anatomicalImaging:false});
+ if(!Number.isInteger(n)||n<1||n>144||!Array.isArray(rows)||rows.length<300||rows.length>1800)return fail("För få bildrutor");
+ if(rows.some((r,i)=>!Number.isFinite(r.t)||(i&&r.t<=rows[i-1].t)||!Array.isArray(r.rgb)||r.rgb.length!==n*3||r.rgb.some(v=>!Number.isFinite(v)||v<0||v>255)||!Number.isFinite(r.motion)||r.motion<0))return fail("Ogiltiga bilddata");
+ const duration=rows.at(-1).t-rows[0].t,fs=(rows.length-1)/duration;
+ if(duration<19||duration>61||fs<15||rows.some((r,i)=>i&&r.t-rows[i-1].t>.25))return fail("Otillräcklig tidsupplösning");
+ const median=a=>{const s=[...a].sort((a,b)=>a-b);return s[Math.floor(s.length/2)]};
+ if(median(rows.map(r=>r.motion))>2||rows.filter(r=>r.motion>5).length/rows.length>.05)return fail("För mycket rörelse eller ljusvariation");
+ const times=rows.map(r=>r.t-rows[0].t),N=rows.length;
+ const freq=Array.from({length:51},(_,i)=>.7+i*.05),trig=freq.map(f=>times.map(t=>[Math.cos(2*Math.PI*f*t),Math.sin(2*Math.PI*f*t)]));
+ const detrend=a=>{let sy=0,st=0,stt=0,sty=0;for(let i=0;i<N;i++){const t=times[i];sy+=a[i];st+=t;stt+=t*t;sty+=t*a[i]}const slope=(N*sty-st*sy)/(N*stt-st*st),intercept=(sy-slope*st)/N;return a.map((v,i)=>v-intercept-slope*times[i])};
+ const sd=a=>Math.sqrt(a.reduce((s,v)=>s+v*v,0)/a.length);
+ const weight=times.map(t=>.5-.5*Math.cos(2*Math.PI*t/duration));
+ const spec=a=>trig.map(t=>{let x=0,y=0;for(let i=0;i<N;i++){x+=a[i]*weight[i]*t[i][0];y+=a[i]*weight[i]*t[i][1]}return (x*x+y*y)/(N*N)});
+ const all=[];
+ for(let j=0;j<n;j++){
+  const rgb=[0,1,2].map(c=>rows.map(r=>r.rgb[3*j+c])),means=rgb.map(a=>a.reduce((s,v)=>s+v,0)/N);
+  if(means.some(v=>v<25||v>230)||rgb.some(a=>a.filter(v=>v<12||v>245).length/N>.05)){all.push(null);continue}
+  const [r,g,b]=rgb.map((a,c)=>detrend(a.map(v=>v/means[c])));
+  const x=g.map((v,i)=>v-b[i]),y=g.map((v,i)=>v+b[i]-2*r[i]),sx=sd(x),sy=sd(y);
+  if(sx<1e-5||sy<1e-5){all.push(null);continue}
+  const z=x.map((v,i)=>v+sx/sy*y[i]);all.push({z,p:spec(z)});
+ }
+ const eligible=all.filter(Boolean);if(eligible.length<Math.max(3,Math.ceil(n*.3)))return fail("För få användbara bildområden");
+ const avg=freq.map((_,k)=>median(eligible.map(a=>a.p[k]))),peak=avg.indexOf(Math.max(...avg)),floor=median(avg.filter((_,i)=>Math.abs(i-peak)>3));
+ if(avg[peak]<1e-9||avg[peak]/Math.max(floor,1e-12)<8)return fail("Ingen stabil periodisk färgsignal");
+ const tiles=all.map(a=>{if(!a)return null;const p=a.p[peak],bg=median(a.p.filter((_,i)=>Math.abs(i-peak)>3)),local=a.p.indexOf(Math.max(...a.p));if(Math.abs(local-peak)>2||p/Math.max(bg,1e-12)<5)return null;return {relativeAmplitude:Math.sqrt(p),spectralRatio:p/Math.max(bg,1e-12)}});
+ if(tiles.filter(Boolean).length<Math.max(3,Math.ceil(n*.3)))return fail("Periodisk signal inte reproducerad över bildområden");
+ return {status:"periodic-color-variation-observed",durationSeconds:duration,samples:N,estimatedSampleRate:fs,dominantFrequencyHz:freq[peak],tiles,anatomicalImaging:false,scope:"Relative periodic color variation, not perfusion units, blood flow, vessel anatomy or stenosis. Motion and lighting can mimic signal."};
+}
+// Independent generic WAV and windowed complex demodulation implementation. No upstream code copied.
+function decodeWav(bytes){
+ if(!(bytes instanceof Uint8Array)||bytes.length<44||bytes.length>32*1024*1024)throw Error("Invalid WAV size");
+ const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),str=(p,n)=>String.fromCharCode(...bytes.subarray(p,p+n));
+ if(str(0,4)!=="RIFF"||str(8,4)!=="WAVE"||d.getUint32(4,true)+8!==bytes.length)throw Error("Expected complete RIFF/WAVE");
+ let format=null,raw=null;
+ for(let p=12;p+8<=bytes.length;){const id=str(p,4),n=d.getUint32(p+4,true),a=p+8;if(a+n>bytes.length)throw Error("Truncated chunk");if(id==="fmt "){if(n<16||format)throw Error("Invalid fmt");format={type:d.getUint16(a,true),channels:d.getUint16(a+2,true),rate:d.getUint32(a+4,true),align:d.getUint16(a+12,true),bits:d.getUint16(a+14,true)};}if(id==="data"){if(raw)throw Error("Multiple data chunks");raw={a,n};}p=a+n+(n%2);}
+ if(!format||!raw||format.type!==1||format.channels!==1||format.bits!==16||format.align!==2||format.rate<44000||format.rate>96000||raw.n%2)throw Error("Only mono PCM16 44–96 kHz WAV supported");
+ const samples=new Float32Array(raw.n/2);for(let i=0;i<samples.length;i++)samples[i]=d.getInt16(raw.a+2*i,true)/32768;
+ return {samples,sampleRate:format.rate};
+}
+
+function analyzeCarrier(samples,sampleRate,{carrierHz=21000,windowSeconds=1024/48000}={}){
+ if(!(samples instanceof Float32Array)||!Number.isFinite(sampleRate)||sampleRate<44000||sampleRate>96000||!Number.isFinite(carrierHz)||carrierHz<1000||carrierHz>=sampleRate/2||!Number.isFinite(windowSeconds)||windowSeconds<.01||windowSeconds>.1||samples.length<sampleRate||samples.length>sampleRate*180)throw Error("Invalid carrier analysis");
+ const n=Math.round(sampleRate*windowSeconds),blocks=Math.floor(samples.length/n),out=[],c=new Float64Array(n),s=new Float64Array(n);
+ for(let i=0;i<n;i++){const w=.5-.5*Math.cos(2*Math.PI*i/(n-1));c[i]=w*Math.cos(2*Math.PI*carrierHz*i/sampleRate);s[i]=-w*Math.sin(2*Math.PI*carrierHz*i/sampleRate);}
+ let clipped=0,energy=0,previous=0,unwrapped=0;
+ for(let b=0;b<blocks;b++){let re=0,im=0,power=0;for(let i=0;i<n;i++){const v=samples[b*n+i];if(!Number.isFinite(v))throw Error("Nonfinite sample");if(Math.abs(v)>=.999)clipped++;power+=v*v;re+=v*c[i];im+=v*s[i];}energy+=power;
+ const phase0=Math.atan2(im,re)-2*Math.PI*carrierHz*b*n/sampleRate,phase=Math.atan2(Math.sin(phase0),Math.cos(phase0));const delta=b?Math.atan2(Math.sin(phase-previous),Math.cos(phase-previous)):0;unwrapped+=delta;previous=phase;
+ const amplitude=4*Math.hypot(re,im)/(n-1),rms=Math.sqrt(power/n);out.push({t:(b+.5)*n/sampleRate,amplitude,phase,unwrapped,delta,rms,carrierFraction:rms>0?Math.min(1,amplitude**2/(2*rms*rms)):0});}
+ const med=a=>{const b=[...a].sort((a,b)=>a-b);return b[Math.floor(b.length/2)]??0;};
+ const medianAmplitude=med(out.map(p=>p.amplitude)),medianFraction=med(out.map(p=>p.carrierFraction)),rms=Math.sqrt(energy/(n*blocks)),clippedFraction=clipped/(n*blocks);
+ const status=medianAmplitude<.0001||medianFraction<.05?"carrier-not-established":clippedFraction>.01?"clipping":"carrier-observed";
+ return {schema:"scanit.acoustic.carrier.v1",sampleRate,carrierHz,windowSamples:n,frameRate:sampleRate/n,duration:samples.length/sampleRate,status,medianAmplitude,medianFraction,rms,clippedFraction,frames:out,scope:"Carrier observation only; not Doppler velocity, blood flow or clinical data."};
+}
+
+
+const $=id=>document.getElementById(id);let stream=null,request=0,loop=0,session=null,last=null,audio=null,audioToken=0,previous=null,frameTime=-1;const W=320,H=240,C=8,R=6,N=C*R;const work=document.createElement("canvas");work.width=W;work.height=H;const ctx=work.getContext("2d",{willReadFrequently:true});const out=$("contrast").getContext("2d");
+function stop(reason="Kamera av."){request++;cancelAnimationFrame(loop);stream?.getTracks().forEach(t=>t.stop());stream=null;$("video").srcObject=null;session=null;previous=null;frameTime=-1;out.clearRect(0,0,W,H);ctx.clearRect(0,0,W,H);$("open").disabled=false;$("capture").disabled=true;$("stop").disabled=true;$("status").textContent=reason}
+function exportJson(name,obj){const u=URL.createObjectURL(new Blob([JSON.stringify(obj)],{type:"application/json"})),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function drawMap(v){const c=$("map").getContext("2d");c.fillStyle="#273446";c.fillRect(0,0,W,H);if(!v.tiles.length)return;const max=Math.max(1e-12,...v.tiles.filter(Boolean).map(t=>t.relativeAmplitude));v.tiles.forEach((t,i)=>{if(!t)return;const a=t.relativeAmplitude/max;c.fillStyle="hsl("+Math.round(190-140*a)+" 65% "+Math.round(25+40*a)+"%)";c.fillRect((i%C)*W/C,Math.floor(i/C)*H/R,W/C-1,H/R-1)})}
+function finish(){const s=session;session=null;$("capture").disabled=!stream;const analysis=analyzeOptics(s.rows,N);last={schema:"scanit.optics.v1",source:"browser-camera",timestamp:new Date().toISOString(),grid:{columns:C,rows:R},analysis,rows:s.rows,anatomicalImaging:false};drawMap(analysis);$("result").textContent=analysis.status==="periodic-color-variation-observed"?"Periodisk färgvariation observerad. "+analysis.tiles.filter(Boolean).length+" av "+N+" områden med signal. Ingen medicinsk slutsats.":"Otillräckligt underlag: "+analysis.reason;$("status").textContent="Insamling avslutad.";$("export").disabled=false}
+function tick(){if(!stream)return;try{const v=$("video");if(v.readyState>=2&&v.currentTime!==frameTime){frameTime=v.currentTime;ctx.drawImage(v,0,0,W,H);const image=ctx.getImageData(0,0,W,H),d=image.data;const a=contrast(d,W,H),vis=out.createImageData(W,H);for(let i=0;i<a.values.length;i++){const q=a.valid[i]?Math.round(255*Math.max(0,Math.min(1,(a.values[i]-a.lo)/Math.max(.015,a.hi-a.lo)))):25;vis.data.set([q,q,q,255],4*i)}out.putImageData(vis,0,0);if(session){const t=performance.now()/1000-session.start;if(t>=25){finish()}else if(t-session.last>=.033){const rgb=new Array(N*3).fill(0),counts=new Array(N).fill(0),luma=[];for(let y=2;y<H;y+=4)for(let x=2;x<W;x+=4){const i=(y*W+x)*4,j=Math.min(R-1,Math.floor(y*R/H))*C+Math.min(C-1,Math.floor(x*C/W));for(let k=0;k<3;k++)rgb[j*3+k]+=d[i+k];counts[j]++;luma.push((d[i]+d[i+1]+d[i+2])/3)}let motion=0;if(previous)for(let i=0;i<luma.length;i++)motion+=Math.abs(luma[i]-previous[i])/luma.length;previous=luma;session.rows.push({t,rgb:rgb.map((v,i)=>v/counts[Math.floor(i/3)]),motion});session.last=t;$("status").textContent="Samlar: "+Math.floor(t)+"/25 sek"}}}}catch(e){stop("Kamerafel: "+e.message);return}loop=requestAnimationFrame(tick)}
+$("open").onclick=async()=>{if(stream)return;const token=++request;$("open").disabled=true;$("stop").disabled=false;try{if(!isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error("Öppna via HTTPS i Safari");const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:640},height:{ideal:480},frameRate:{ideal:30}},audio:false});if(token!==request){s.getTracks().forEach(t=>t.stop());return}stream=s;for(const t of s.getTracks())t.onended=()=>stop("Kameran avbröts");$("video").srcObject=s;await $("video").play();if(token!==request)return;$("capture").disabled=false;$("status").textContent="Kamera aktiv.";tick()}catch(e){if(token===request)stop(e.message)}};
+$("stop").onclick=()=>stop("Kamera stängd. Pågående insamling avbruten.");$("capture").onclick=()=>{if(!stream||session)return;last=null;$("export").disabled=true;$("result").textContent="Samlar…";drawMap({tiles:[]});previous=null;session={start:performance.now()/1000,last:-1,rows:[]};$("capture").disabled=true};$("export").onclick=()=>last&&exportJson("scanit-optics.json",last);
+$("wav").onchange=async()=>{const token=++audioToken;audio=null;$("audioExport").disabled=true;const f=$("wav").files?.[0];if(!f)return;try{if(f.size>32*1024*1024)throw Error("Max 32 MiB");const w=decodeWav(new Uint8Array(await f.arrayBuffer()));const result=analyzeCarrier(w.samples,w.sampleRate);if(token!==audioToken)return;audio=result;$("acoustic").textContent=JSON.stringify({status:audio.status,sampleRate:audio.sampleRate,duration:audio.duration,medianAmplitude:audio.medianAmplitude,scope:audio.scope},null,2);$("audioExport").disabled=false}catch(e){if(token===audioToken)$("acoustic").textContent=e.message}};$("audioExport").onclick=()=>audio&&exportJson("scanit-acoustic.json",audio);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)stop("Sidan doldes; kameran stängd.")});window.addEventListener("pagehide",()=>stop());
+</script></html>

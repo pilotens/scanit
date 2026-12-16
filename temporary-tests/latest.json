@@ -1,5 +1,104 @@
 {
   "schema": "scanit.bench-test.v2",
-  "status": "no-test-yet",
-  "rawAudioIncluded": false
+  "appVersion": "0.5",
+  "timestamp": "2026-12-16T10:49:22.773Z",
+  "rawAudioIncluded": false,
+  "analysis": {
+    "mode": "sweep",
+    "status": "frequency-response-not-established",
+    "bestHz": null,
+    "sampleRate": 48000,
+    "duration": 5.504,
+    "rms": 0.00011467054779706748,
+    "clippedFraction": 0,
+    "trackSettings": {
+      "sampleRate": 48000,
+      "echoCancellation": false
+    },
+    "signal": {
+      "digitalGain": 0.005
+    },
+    "rows": [
+      {
+        "hz": 3000,
+        "amp": 0.0000022180514237855274,
+        "background": 0.0000011044149675648972,
+        "contrastDb": 6.0567865386349755,
+        "localDb": 1.7172658460799608,
+        "detected": false
+      },
+      {
+        "hz": 12000,
+        "amp": 4.3474191945971185e-7,
+        "background": 2.0420859497016103e-7,
+        "contrastDb": 6.563150025927338,
+        "localDb": 4.366764799921918,
+        "detected": false
+      },
+      {
+        "hz": 14000,
+        "amp": 9.807966880229682e-7,
+        "background": 3.2084332038040004e-7,
+        "contrastDb": 9.705719769458938,
+        "localDb": 5.759303581367764,
+        "detected": false
+      },
+      {
+        "hz": 16000,
+        "amp": 6.896562084044763e-7,
+        "background": 3.870405585061166e-7,
+        "contrastDb": 5.0175234488649885,
+        "localDb": 1.574043040278261,
+        "detected": false
+      },
+      {
+        "hz": 17000,
+        "amp": 7.746990323318123e-7,
+        "background": 4.5985476037823503e-7,
+        "contrastDb": 4.530246537400585,
+        "localDb": 2.9399556549638755,
+        "detected": false
+      },
+      {
+        "hz": 18000,
+        "amp": 9.43922726157884e-7,
+        "background": 4.854292033152011e-7,
+        "contrastDb": 5.776210851449255,
+        "localDb": 8.007412176519516,
+        "detected": false
+      },
+      {
+        "hz": 19000,
+        "amp": 0.0000010136309643009794,
+        "background": 4.888006789553046e-7,
+        "contrastDb": 6.334961367682434,
+        "localDb": 6.511354726145107,
+        "detected": false
+      },
+      {
+        "hz": 20000,
+        "amp": 0.0000010267031274898735,
+        "background": 4.881454762340134e-7,
+        "contrastDb": 6.457912319982916,
+        "localDb": 6.000595461140436,
+        "detected": false
+      },
+      {
+        "hz": 21000,
+        "amp": 3.0708193039143635e-7,
+        "background": 1.315539995116841e-7,
+        "contrastDb": 7.363004119148143,
+        "localDb": 6.696309410372637,
+        "detected": false
+      },
+      {
+        "hz": 22000,
+        "amp": 3.6023000755011034e-8,
+        "background": 1.897033054767523e-8,
+        "contrastDb": 5.5700997778432075,
+        "localDb": -1.9247777961755188,
+        "detected": false
+      }
+    ]
+  }
 }

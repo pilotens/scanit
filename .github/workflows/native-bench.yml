@@ -1,0 +1,30 @@
+name: Native acoustic bench build
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'native-bench/**'
+      - '.github/workflows/native-bench.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - name: Generate project
+        working-directory: native-bench
+        run: xcodegen generate
+      - name: Build unsigned iOS simulator app
+        working-directory: native-bench
+        run: xcodebuild -project ScanItNativeBench.xcodeproj -scheme ScanItNativeBench -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scanit-native-bench-simulator
+          path: native-bench/build/Build/Products/Release-iphonesimulator/ScanItNativeBench.app
+          if-no-files-found: error

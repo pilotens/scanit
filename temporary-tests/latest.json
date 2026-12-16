@@ -1,104 +1,110 @@
 {
   "schema": "scanit.bench-test.v2",
-  "appVersion": "0.5",
-  "timestamp": "2026-12-16T10:49:22.773Z",
+  "appVersion": "0.9",
+  "captureId": "265e005f-61d5-4fc9-9f6d-5ac13302630f",
+  "timestamp": "2026-12-16T11:39:56.997Z",
   "rawAudioIncluded": false,
   "analysis": {
-    "mode": "sweep",
-    "status": "frequency-response-not-established",
-    "bestHz": null,
+    "mode": "pulse",
+    "status": "reference-not-established",
     "sampleRate": 48000,
-    "duration": 5.504,
-    "rms": 0.00011467054779706748,
+    "duration": 5.461333333333333,
+    "rms": 0.0001237508959133951,
     "clippedFraction": 0,
+    "zeroFraction": 0.00927734375,
+    "referencePassed": false,
+    "bestHz": null,
+    "rows": [
+      {
+        "hz": 1000,
+        "amp": 0.000004874034372220731,
+        "background": 0.0000037162215782016025,
+        "contrastDb": 2.3557397365162918,
+        "localDb": -1.5178615303212462,
+        "repeatCount": 0,
+        "envelopeCorrelation": 0.20090533458545765,
+        "pulseDb": [
+          2.3557397365162918,
+          0.2302189844989186,
+          3.965654843113115
+        ],
+        "localPulseDb": [
+          -1.5178615303212462,
+          -1.79369039767963,
+          1.4604347046228148
+        ],
+        "detected": false
+      },
+      {
+        "hz": 12000,
+        "amp": 3.599140766699256e-7,
+        "background": 1.7389981116126921e-7,
+        "contrastDb": 6.317994447226544,
+        "localDb": 3.0991741468824947,
+        "repeatCount": 0,
+        "exploratoryLagMs": 180,
+        "envelopeCorrelation": 0.5136099283926266,
+        "pulseDb": [
+          3.460568266178608,
+          7.318599394027073,
+          6.317994447226544
+        ],
+        "localPulseDb": [
+          3.0991741468824947,
+          -0.13401608428475087,
+          3.4575195503573033
+        ],
+        "detected": false
+      },
+      {
+        "hz": 14000,
+        "amp": 0.0000011692821453666743,
+        "background": 3.4831121920533434e-7,
+        "contrastDb": 10.51903709468056,
+        "localDb": 8.592906283966949,
+        "repeatCount": 1,
+        "exploratoryLagMs": 160,
+        "envelopeCorrelation": 0.6653975234370884,
+        "pulseDb": [
+          10.51903709468056,
+          6.964513847358347,
+          10.520196890359905
+        ],
+        "localPulseDb": [
+          10.446067118027207,
+          4.4538210350589384,
+          8.592906283966949
+        ],
+        "detected": false
+      },
+      {
+        "hz": 16000,
+        "amp": 5.065636403776418e-7,
+        "background": 3.8955430024819026e-7,
+        "contrastDb": 2.2813202274617828,
+        "localDb": -4.209624145576411,
+        "repeatCount": 0,
+        "exploratoryLagMs": -50,
+        "envelopeCorrelation": 0.14029745401877639,
+        "pulseDb": [
+          5.539548349836611,
+          2.2813202274617828,
+          -1.986801580590152
+        ],
+        "localPulseDb": [
+          4.334908553065323,
+          -4.559936848931407,
+          -4.209624145576411
+        ],
+        "detected": false
+      }
+    ],
     "trackSettings": {
       "sampleRate": 48000,
       "echoCancellation": false
     },
     "signal": {
       "digitalGain": 0.005
-    },
-    "rows": [
-      {
-        "hz": 3000,
-        "amp": 0.0000022180514237855274,
-        "background": 0.0000011044149675648972,
-        "contrastDb": 6.0567865386349755,
-        "localDb": 1.7172658460799608,
-        "detected": false
-      },
-      {
-        "hz": 12000,
-        "amp": 4.3474191945971185e-7,
-        "background": 2.0420859497016103e-7,
-        "contrastDb": 6.563150025927338,
-        "localDb": 4.366764799921918,
-        "detected": false
-      },
-      {
-        "hz": 14000,
-        "amp": 9.807966880229682e-7,
-        "background": 3.2084332038040004e-7,
-        "contrastDb": 9.705719769458938,
-        "localDb": 5.759303581367764,
-        "detected": false
-      },
-      {
-        "hz": 16000,
-        "amp": 6.896562084044763e-7,
-        "background": 3.870405585061166e-7,
-        "contrastDb": 5.0175234488649885,
-        "localDb": 1.574043040278261,
-        "detected": false
-      },
-      {
-        "hz": 17000,
-        "amp": 7.746990323318123e-7,
-        "background": 4.5985476037823503e-7,
-        "contrastDb": 4.530246537400585,
-        "localDb": 2.9399556549638755,
-        "detected": false
-      },
-      {
-        "hz": 18000,
-        "amp": 9.43922726157884e-7,
-        "background": 4.854292033152011e-7,
-        "contrastDb": 5.776210851449255,
-        "localDb": 8.007412176519516,
-        "detected": false
-      },
-      {
-        "hz": 19000,
-        "amp": 0.0000010136309643009794,
-        "background": 4.888006789553046e-7,
-        "contrastDb": 6.334961367682434,
-        "localDb": 6.511354726145107,
-        "detected": false
-      },
-      {
-        "hz": 20000,
-        "amp": 0.0000010267031274898735,
-        "background": 4.881454762340134e-7,
-        "contrastDb": 6.457912319982916,
-        "localDb": 6.000595461140436,
-        "detected": false
-      },
-      {
-        "hz": 21000,
-        "amp": 3.0708193039143635e-7,
-        "background": 1.315539995116841e-7,
-        "contrastDb": 7.363004119148143,
-        "localDb": 6.696309410372637,
-        "detected": false
-      },
-      {
-        "hz": 22000,
-        "amp": 3.6023000755011034e-8,
-        "background": 1.897033054767523e-8,
-        "contrastDb": 5.5700997778432075,
-        "localDb": -1.9247777961755188,
-        "detected": false
-      }
-    ]
+    }
   }
 }

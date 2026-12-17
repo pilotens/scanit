@@ -28,7 +28,7 @@ Riktiga högtalar- och mikrofonsignaler kan innehålla direktljud, överföring 
 
 ## Numeriska kontroller
 
-Kör `npm run mvp:check`. GitHub Actions på Ubuntu kör också Chrome med en oberoende syntetisk mikrofon. Den ska inte ge en positiv detektion. Kör `npx playwright install chromium` och `npm run test:browser` för ett lokalt webbläsartest. Med WebKit installerat kan `SCANIT_WEBKIT=1 npm run test:browser` användas för gränssnitt och filimport. Syntetiska tester och datorwebbläsare verifierar inte en fysisk iPhone.
+Kör `npm run mvp:check`. GitHub Actions på Ubuntu kör också Chrome med en oberoende syntetisk mikrofon. Den ska inte ge en positiv detektion. Ett andra test kopplar både uppspelad WAV och Web Audio till en virtuell mikrofon i Chromium och WebKit. Båda referenserna och 14 kHz ska då detekteras. Kör `npx playwright install chromium` och `npm run test:browser` för ett lokalt webbläsartest. Med WebKit installerat kan `SCANIT_WEBKIT=1 npm run test:browser` användas för gränssnitt, filimport och digital återkoppling. Syntetiska tester och datorwebbläsare verifierar inte en fysisk iPhone.
 
 Den valfria WAV-importen stöder mono PCM16 upp till 8 MiB. [Forskargruppens exempelfil](https://github.com/Phonotonos/Phonotonos/blob/main/DataExample/sample.wav) ingår inte i repot. Algoritmen kontrollerar 21 kHz-bärvågen. Fasanalysen filtrerar bort svaga fönster, beräknar en lokal trend och skattar en skenbar frekvensförskjutning. En separat simulering jämför ett adaptivt filter mot en känd störreferens. Telefonens inspelning saknar en sådan oberoende referens och filtret tillämpas därför inte på den. Det här är ingen reproduktion av forskargruppens fullständiga Dopplermetod.
 

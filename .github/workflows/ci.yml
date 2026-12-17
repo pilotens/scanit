@@ -53,10 +53,21 @@ jobs:
       - name: Export web build
         run: npx expo export --platform web
 
+  webkit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.13
+      - name: Install browser test dependencies
+        run: npm install --no-audit --no-fund --loglevel=error
       - name: Install Playwright WebKit
         run: npx playwright install --with-deps webkit
-
-      - name: Check mobile layout and WAV replay in WebKit
+      - name: Check mobile layout, WAV replay and digital loopback in WebKit
         run: npm run test:browser
         env:
           SCANIT_WEBKIT: '1'

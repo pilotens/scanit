@@ -86,19 +86,27 @@ try{
           return player;
         }
       };
-      if(!navigator.mediaDevices)Object.defineProperty(navigator,"mediaDevices",{value:{}});
-      Object.defineProperty(navigator.mediaDevices,"getUserMedia",{configurable:true,value:async()=>{
-        mic=current.createMediaStreamDestination();
-        return mic.stream;
+      // Pin the mock on navigator. Some engines release and recreate a MediaDevices wrapper.
+      Object.defineProperty(navigator,"mediaDevices",{configurable:true,value:{
+        getUserMedia:async()=>{
+          mic=current.createMediaStreamDestination();
+          return mic.stream;
+        }
       }});
-      const play=HTMLMediaElement.prototype.play;
-      HTMLMediaElement.prototype.play=function(){
-        const source=current.createMediaElementSource(this);
-        this.loopbackSource=source;
-        source.connect(current.destination);
-        source.connect(mic);
-        return play.call(this);
+      // Attach the virtual output before the media element loads or prebuffers its WAV.
+      const create=document.createElement.bind(document);
+      document.createElement=function(tag,...args){
+        const el=create(tag,...args);
+        if(tag==="audio"){
+          const source=current.createMediaElementSource(el);
+          el.loopbackSource=source;
+          source.connect(current.destination);
+          source.connect(mic);
+        }
+        return el;
       };
+      const explain=window.reportError;
+      window.reportError=e=>explain(e)+" ["+e.name+" "+e.message+" "+e.stack+"]";
     });
     await page.check("#ok");
     let failed=false;
@@ -129,7 +137,7 @@ try{
               if(k&&raw[k-1]<=0&&raw[k]>0)zeros++;
             }
             if(Math.sqrt(energy/step)<.001){active=null;continue}
-            const hz=Math.round(zeros*rate/step/500)*500;
+            const hz=Math.round(zeros*rate/step/100)*100;
             if(!active||Math.abs(hz-active.hz)>550){
               active={t:Math.round(index*1000/rate),length:0,hz};ranges.push(active);
             }

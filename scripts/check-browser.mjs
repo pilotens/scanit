@@ -79,7 +79,7 @@ try{
       let current,mic;
       const Context=window.AudioContext;
       window.AudioContext=class extends Context{
-        constructor(...args){super(...args);current=this;}
+        constructor(...args){super(...(window.benchRate?[{sampleRate:window.benchRate}]:args));current=this;}
         createBufferSource(){
           const player=super.createBufferSource();
           if(mic)player.connect(mic);
@@ -101,7 +101,10 @@ try{
       };
     });
     await page.check("#ok");
-    for(const route of ["webaudio","media"]){
+    let failed=false;
+    const cases=isChrome?[["webaudio",0],["media",0]]:[["webaudio",0],["media",0],["media",48000],["media",44100]];
+    for(const [route,rateOverride] of cases){
+      await page.evaluate(hz=>{window.benchRate=hz},rateOverride);
       await page.selectOption("#outputRoute",route);
       await page.click("#start");
       if(route==="media")await page.click("#playMedia").catch(async e=>{throw Error("Not armed: "+await page.textContent("#status")+" "+e.message)});
@@ -112,11 +115,32 @@ try{
       const r=test.analysis;
       console.log(engine.name(),"digital loopback",route,r.status,r.referenceCount,r.bestHz,r.alignmentMs,r.inputEngine,
         r.zeroFraction,r.rms,r.mediaStartedMs,r.rows.map(x=>[x.hz,x.repeatCount,Math.round(x.contrastDb)]));
-      assert.equal(r.referenceCount,2);
-      assert.equal(r.bestHz,14000);
-      assert.ok(r.playbackEnded&&r.shamPassed);
-      assert.equal(r.outputRoute,route);
+      if(r.bestHz!==14000||r.referenceCount!==2||!r.playbackEnded||!r.shamPassed||r.outputRoute!==route){
+        failed=true;
+        // Only exercise this on the local, synthetic source. No sample values leave the page.
+        const timings=await page.evaluate(()=>{
+          if(!location.hostname.startsWith("127.")||!window.isSecureContext)return [];
+          const step=Math.round(rate*.01),ranges=[];
+          let active=null;
+          for(let index=0;index+step<=raw.length;index+=step){
+            let energy=0,zeros=0;
+            for(let k=index;k<index+step;k++){
+              energy+=raw[k]**2;
+              if(k&&raw[k-1]<=0&&raw[k]>0)zeros++;
+            }
+            if(Math.sqrt(energy/step)<.001){active=null;continue}
+            const hz=Math.round(zeros*rate/step/500)*500;
+            if(!active||Math.abs(hz-active.hz)>550){
+              active={t:Math.round(index*1000/rate),length:0,hz};ranges.push(active);
+            }
+            active.length+=10;
+          }
+          return ranges.slice(0,40);
+        });
+        console.log("Virtual test signal windows",r.sampleRate,rateOverride,JSON.stringify(timings));
+      }
     }
+    assert.equal(failed,false,"all virtual signals must be recognized");
   }
   assert.deepEqual(errors,[]);
   console.log(engine.name(),"mobile UI, offline controls, replay and lifecycle checks passed");

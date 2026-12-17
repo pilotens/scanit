@@ -24,10 +24,10 @@ export default function DashboardScreen() {
       <Card>
         <Text style={styles.heroTitle}>Mät med telefonen</Text>
         <Text style={styles.cardBody}>Ljudlabbet testar högtalare och mikrofon mot föremål. Välj rörelsemätning för en 60 sekunders registrering i webbläsaren.</Text>
-        <AppButton label="Öppna ljudlabbet · 1.4" onPress={() => {
-          const url = 'https://pilotens.github.io/scanit/acoustic-mvp.html?v=1.4';
+        <AppButton label="Öppna ljudlabbet · 1.4.1" onPress={() => {
+          const url = 'https://pilotens.github.io/scanit/acoustic-mvp.html?v=1.4.1';
           if (Platform.OS === 'web') {
-            window.location.assign(new URL('acoustic-mvp.html?v=1.4', window.location.href).href);
+            window.location.assign(new URL('acoustic-mvp.html?v=1.4.1', window.location.href).href);
           } else {
             void Linking.openURL(url);
           }

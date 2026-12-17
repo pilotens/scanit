@@ -94,8 +94,8 @@ async function scenario(route,attempt){
  const track={getSettings:()=>({sampleRate:48000,echoCancellation:false}),stop(){trackStops++}};
  const stream={getTracks:()=>[track],getAudioTracks:()=>[track]};
  const window={AudioContext:Context,AudioWorkletNode:Worklet,isSecureContext:true,addEventListener(k,f){events[k]=f}};
- const document={getElementById:get,addEventListener(k,f){events[k]=f},createElement(tag){
-   if(tag==="audio")return media={pause(){},removeAttribute(){},setAttribute(){},load(){},async play(){
+ const document={body:{appendChild(){}},getElementById:get,addEventListener(k,f){events[k]=f},createElement(tag){
+   if(tag==="audio")return media={remove(){},pause(){},removeAttribute(){},setAttribute(){},load(){},async play(){
       if(attempt==="blocked")throw Error("blocked");if(attempt!=="never")this.onplaying?.();
    }};return {};
  }};
@@ -114,6 +114,17 @@ async function scenario(route,attempt){
  await Promise.resolve();await Promise.resolve();
  if(attempt==="late"){get("stop").onclick();requestResolve(stream)}
  await request;
+ if(app.session()){
+   for(const at of [0,4096,6144,8192]){
+     const warm=new Float32Array(2048);
+     if(processor.port)processor.port.onmessage({data:{samples:warm,at}});
+     else processor.onaudioprocess({inputBuffer:{getChannelData:()=>warm},outputBuffer:{getChannelData:()=>warm}});
+   }
+   if(processor.port){
+     verify(app.session().warming&&!app.session().recording,"startup discontinuity delays output");
+     processor.port.onmessage({data:{samples:new Float32Array(2048),at:10240}});
+   }
+ }
  if(route==="media"&&app.session())get("playMedia").onclick();
  await Promise.resolve();await Promise.resolve();
  if(attempt==="pagehide")events.pagehide();

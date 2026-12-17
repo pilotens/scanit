@@ -5,9 +5,9 @@ ScanIt is an early mobile research platform for developing spatially tracked mul
 The current repository contains a runnable **Expo/React Native prototype**, a web acoustic bench and a separate iOS bench. Motion, microphone and camera experiments use actual phone sensor input when the user grants access. Wearable, RF and imaging demonstrations use simulated values. It does not diagnose, predict, or exclude myocardial infarction or any other medical condition.
 
 
-## Acoustic bench 1.4
+## Acoustic bench 1.4.1
 
-[Web lab](https://pilotens.github.io/scanit/acoustic-mvp.html?v=1.4) · [Test protocol](docs/acoustic-bench.md) · [Native iOS](native-bench/README.md)
+[Web lab](https://pilotens.github.io/scanit/acoustic-mvp.html?v=1.4.1) · [Test protocol](docs/acoustic-bench.md) · [Native iOS](native-bench/README.md)
 
 Use a quiet desk with a stationary object at low system volume, away from ears, bodies and animals. Disconnect external audio. No headphones. Stop on discomfort. Digital level is not a calibrated sound pressure level. Do not use for medical decisions.
 

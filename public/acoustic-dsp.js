@@ -194,7 +194,7 @@ function analyzeDiagnostic(data,fs){
 }
 function diagnosticMini(r){
  const n=x=>Number.isFinite(x)?Math.round(x):"-";
- return "ScanIt 1.4 diagnostic\nHz,block,on/off dB,local dB,repeats,ok\n"+r.rows.map(x=>[x.hz,x.block,n(x.contrastDb),n(x.localDb),x.repeatCount+"/4",x.detected?"Y":"N"].join(",")).join("\n")+"\nref="+r.referenceCount+"/2;lag="+(r.alignmentMs??"-")+";best="+(r.bestHz??"-")+";ctrl="+(r.shamPassed?"Y":"N")+";route="+(r.outputRoute??"-")+";heard="+(r.heardReference??"unknown")+";fs="+r.sampleRate+";clip="+Number(r.clippedFraction.toPrecision(2));
+ return "ScanIt 1.4.1 diagnostic\nHz,block,on/off dB,local dB,repeats,ok\n"+r.rows.map(x=>[x.hz,x.block,n(x.contrastDb),n(x.localDb),x.repeatCount+"/4",x.detected?"Y":"N"].join(",")).join("\n")+"\nref="+r.referenceCount+"/2;lag="+(r.alignmentMs??"-")+";best="+(r.bestHz??"-")+";ctrl="+(r.shamPassed?"Y":"N")+";route="+(r.outputRoute??"-")+";heard="+(r.heardReference??"unknown")+";fs="+r.sampleRate+";clip="+Number(r.clippedFraction.toPrecision(2));
 }
 
 function pulsePlan(fs){
@@ -243,7 +243,7 @@ function analyzePulseTest(data,fs){
 }
 function pulseMini(r){
  const n=v=>Number.isFinite(v)?Math.round(v):"-";
- return "ScanIt 1.4 pulse\nHz,on/off dB,local dB,repeats,ok\n"+r.rows.map(x=>[x.hz,n(x.contrastDb),n(x.localDb),x.repeatCount+"/3",x.detected?"Y":"N"].join(",")).join("\n")+"\nref="+(r.referencePassed?"Y":"N")+";lagMs="+(r.alignmentMs??"-")+";best="+(r.bestHz??"-")+";fs="+r.sampleRate+";zero="+Number(r.zeroFraction.toPrecision(2))+";clip="+Number(r.clippedFraction.toPrecision(2));
+ return "ScanIt 1.4.1 pulse\nHz,on/off dB,local dB,repeats,ok\n"+r.rows.map(x=>[x.hz,n(x.contrastDb),n(x.localDb),x.repeatCount+"/3",x.detected?"Y":"N"].join(",")).join("\n")+"\nref="+(r.referencePassed?"Y":"N")+";lagMs="+(r.alignmentMs??"-")+";best="+(r.bestHz??"-")+";fs="+r.sampleRate+";zero="+Number(r.zeroFraction.toPrecision(2))+";clip="+Number(r.clippedFraction.toPrecision(2));
 }
 function sweepPlan(fs){
  if(!Number.isFinite(fs)||fs<44100||fs>96000)throw Error("Samplingsfrekvens 44,1–96 kHz krävs");
@@ -275,7 +275,7 @@ function analyzeSweep(data,fs){
 }
 function sweepMini(r){
  const n=v=>Number.isFinite(v)?Math.round(v):"-";
- const head="ScanIt 1.4 sweep\nHz,on/off dB,local dB,ok\n";
+ const head="ScanIt 1.4.1 sweep\nHz,on/off dB,local dB,ok\n";
  return head+r.rows.map(x=>[x.hz,n(x.contrastDb),n(x.localDb),x.detected?"Y":"N"].join(",")).join("\n")+"\nbest="+(r.bestHz??"-")+";fs="+r.sampleRate+";clip="+Number(r.clippedFraction.toPrecision(2))+";EC="+(r.trackSettings?.echoCancellation===false?"0":r.trackSettings?.echoCancellation===true?"1":"?");
 }
 function makeCarrier(fs,seconds=5){
@@ -299,7 +299,7 @@ function spectrum(data,fs){
 const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 function float32Base64(samples){const bytes=new Uint8Array(samples.length*4),d=new DataView(bytes.buffer);for(let i=0;i<samples.length;i++){if(!Number.isFinite(samples[i]))throw Error("Ogiltigt sampel");d.setFloat32(i*4,samples[i],true)}const out=[];let chunk="";for(let i=0;i<bytes.length;i+=3){const a=bytes[i],b=bytes[i+1]||0,c=bytes[i+2]||0;chunk+=alphabet[a>>2]+alphabet[((a&3)<<4)|(b>>4)]+(i+1<bytes.length?alphabet[((b&15)<<2)|(c>>6)]:"=")+(i+2<bytes.length?alphabet[c&63]:"=");if(chunk.length>=16384){out.push(chunk);chunk=""}}out.push(chunk);return out.join("")}
 function captureRecord(analysis,samples,fs){return {analysis,rawAudio:{encoding:"base64",sampleFormat:"float32-le",channels:1,sampleRate:fs,sampleCount:samples.length,byteLength:samples.length*4,data:float32Base64(samples)}}}
-function buildBundle(records,controls,targets,comparison){return {schema:"scanit.acoustic.bundle.v1",appVersion:"1.4",exportedAt:new Date().toISOString(),captures:records,comparison:{controlIds:controls.map(x=>x.captureId),targetIds:targets.map(x=>x.captureId),result:comparison},scope:"Research-only recorded audio and analysis. No medical or anatomical conclusions."}}
+function buildBundle(records,controls,targets,comparison){return {schema:"scanit.acoustic.bundle.v1",appVersion:"1.4.1",exportedAt:new Date().toISOString(),captures:records,comparison:{controlIds:controls.map(x=>x.captureId),targetIds:targets.map(x=>x.captureId),result:comparison},scope:"Research-only recorded audio and analysis. No medical or anatomical conclusions."}}
 
 function wav(data,fs){const b=new ArrayBuffer(44+data.length*2),d=new DataView(b);const s=(o,v)=>{for(let k=0;k<v.length;k++)d.setUint8(o+k,v.charCodeAt(k))};s(0,"RIFF");d.setUint32(4,b.byteLength-8,true);s(8,"WAVE");s(12,"fmt ");d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,fs,true);d.setUint32(28,fs*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);s(36,"data");d.setUint32(40,data.length*2,true);for(let k=0;k<data.length;k++)d.setInt16(44+k*2,Math.round(Math.max(-1,Math.min(1,data[k]))*32767),true);return new Blob([b],{type:"audio/wav"})}
 
@@ -325,9 +325,9 @@ function tinyReport(items,session=false){
  const r=x.analysis||x;if(r.mode==="diagnostic")return ["D",r.bestHz??"-",r.bestHz?"Y":"N","-","-","-","-"].join(",");if(r.mode==="pulse")return ["U",r.bestHz??"-",r.bestHz?"Y":"N","-","-","-","-"].join(",");if(r.mode==="sweep")return ["S",r.bestHz??"-",r.bestHz?"Y":"N","-","-","-","-"].join(",");const mode=r.mode==="chirp"?"H":r.mode==="passive"?"P":r.mode==="replay"?"R":"T";
  return [mode,r.signal?.carrierHz??r.carrierHz??(mode==="H"?"16-20k":"-"),code(r.status),num(r.medianAmplitude??r.peakAmplitude),num(r.medianFraction??r.peakToMedian),num(r.spectrum?.carrierBinAboveLocalMedianDb),num(r.clippedFraction)].join(",");
  });
- let out="ScanIt 1.4 "+(session?"session":"latest")+"\nmode,Hz,ok,amp,frac/ratio,dB,clip\n"+rows.join("\n");
+ let out="ScanIt 1.4.1 "+(session?"session":"latest")+"\nmode,Hz,ok,amp,frac/ratio,dB,clip\n"+rows.join("\n");
  if(!session&&items.length===1){const r=items[0].analysis||items[0];out+="\nfs="+num(r.sampleRate,6)+";s="+num(r.duration,3)+";rms="+num(r.rms,3)+";EC="+(r.trackSettings?.echoCancellation===false?"0":r.trackSettings?.echoCancellation===true?"1":"?");}
- if(out.length>500&&session){out="ScanIt 1.4 session\nmode,Hz,ok,amp,frac/ratio\n"+rows.map(row=>row.split(",").slice(0,5).join(",")).join("\n");}
+ if(out.length>500&&session){out="ScanIt 1.4.1 session\nmode,Hz,ok,amp,frac/ratio\n"+rows.map(row=>row.split(",").slice(0,5).join(",")).join("\n");}
  if(out.length>500)throw Error("Rapporten är för stor. Kopiera senaste mätningen eller spara filen.");
  return out;
 }
@@ -352,7 +352,7 @@ function makeTestDocument(record){
  if(a.signal){analysis.signal={};for(const k of ["carrierHz","startHz","endHz","durationMs","periodMs","digitalGain","durationSeconds","referenceGain","highFrequencyGain"])if(Number.isFinite(a.signal[k]))analysis.signal[k]=a.signal[k];}
  if(a.mode==="diagnostic"&&a.signal){analysis.signal.tones=diagnosticPlan(a.sampleRate);}
  if(a.spectrum){analysis.spectrum={};if(Number.isFinite(a.spectrum.carrierBinAboveLocalMedianDb))analysis.spectrum.carrierBinAboveLocalMedianDb=a.spectrum.carrierBinAboveLocalMedianDb;if(Array.isArray(a.spectrum.bands))analysis.spectrum.bands=a.spectrum.bands.slice(0,10).map(b=>Object.fromEntries(["fromHz","toHz","percent"].filter(k=>Number.isFinite(b[k])).map(k=>[k,b[k]])));}
- return {schema:"scanit.bench-test.v2",appVersion:"1.4",captureId:a.captureId,timestamp:new Date(a.timestamp).toISOString(),rawAudioIncluded:false,analysis};
+ return {schema:"scanit.bench-test.v2",appVersion:"1.4.1",captureId:a.captureId,timestamp:new Date(a.timestamp).toISOString(),rawAudioIncluded:false,analysis};
 }
 
 // Phase modulation is a property of the received tone. Its physical source is unknown.

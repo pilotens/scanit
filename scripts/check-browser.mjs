@@ -24,7 +24,7 @@ try{
   const errors=[];
   page.on("pageerror",error=>errors.push(error.message));
   page.setDefaultTimeout(15000);
-  await page.goto("http://127.0.0.1:"+server.address().port+"/scanit/acoustic-mvp.html?v=1.4");
+  await page.goto("http://127.0.0.1:"+server.address().port+"/scanit/acoustic-mvp.html?v=1.4.1");
   const width=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth);
   assert.deepEqual(errors,[]);
   assert.ok(await width(),"mobile layout overflow");
@@ -56,7 +56,7 @@ try{
         throw Error("No saved "+route+" result: "+await page.textContent("#status")+" "+errors.join(", ")+" "+e.message);
       });
       const test=await page.evaluate(()=>JSON.parse(localStorage.getItem("scanit.latest.bench.v2")));
-      assert.equal(test.appVersion,"1.4");
+      assert.equal(test.appVersion,"1.4.1");
       assert.equal(test.analysis.outputRoute,route);
       assert.equal(test.analysis.inputEngine,"worklet");
       assert.ok(test.analysis.playbackEnded);
@@ -94,6 +94,8 @@ try{
       const play=HTMLMediaElement.prototype.play;
       HTMLMediaElement.prototype.play=function(){
         const source=current.createMediaElementSource(this);
+        this.loopbackSource=source;
+        source.connect(current.destination);
         source.connect(mic);
         return play.call(this);
       };
@@ -108,7 +110,8 @@ try{
       });
       const test=await page.evaluate(()=>JSON.parse(localStorage.getItem("scanit.latest.bench.v2")));
       const r=test.analysis;
-      console.log(engine.name(),"digital loopback",route,r.status,r.referenceCount,r.bestHz,r.alignmentMs,r.inputEngine);
+      console.log(engine.name(),"digital loopback",route,r.status,r.referenceCount,r.bestHz,r.alignmentMs,r.inputEngine,
+        r.zeroFraction,r.rms,r.mediaStartedMs,r.rows.map(x=>[x.hz,x.repeatCount,Math.round(x.contrastDb)]));
       assert.equal(r.referenceCount,2);
       assert.equal(r.bestHz,14000);
       assert.ok(r.playbackEnded&&r.shamPassed);

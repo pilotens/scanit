@@ -6,7 +6,7 @@ assert.equal(base.protocol,"https:");
 const paths=["acoustic-mvp.html","acoustic-dsp.js","acoustic-lab.js","scanit-input.js"];
 async function read(path){
   const u=new URL(path,base);
-  u.searchParams.set("v","1.4");
+  u.searchParams.set("v","1.4.1");
   const res=await fetch(u,{redirect:"error",cache:"no-store",signal:AbortSignal.timeout(12000)});
   if(!res.ok)throw Error(path+" returned "+res.status);
   return res.text();

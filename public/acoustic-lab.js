@@ -78,7 +78,7 @@ function teardown(s){
   for(const key of ["timer","armTimer","watchdog","speakerTimer"])clearTimeout(s[key]);
   if(s.media){
     s.media.onplaying=s.media.onended=s.media.onerror=null;
-    try{s.media.pause();s.media.removeAttribute("src");s.media.load()}catch{}
+    try{s.media.pause();s.media.removeAttribute("src");s.media.load();s.media.remove()}catch{}
   }
   if(s.mediaUrl)URL.revokeObjectURL(s.mediaUrl);
   $("playMedia").hidden=true;$("playMedia").disabled=true;
@@ -112,7 +112,23 @@ function fail(s,reason){
   refreshStart();message(reason,true);
 }
 function inputBlock(s,block,frame){
-  if(session!==s||!s.recording)return;
+  if(session!==s)return;
+  // Before any output, let the input clock settle. These blocks are never recorded.
+  if(s.warming){
+    if(!block?.length)return;
+    const consecutive=frame==null || s.warmNext==null || s.warmNext===frame;
+    s.warmCount=consecutive?s.warmCount+1:1;
+    if(frame!=null)s.warmNext=frame+block.length;
+    if(s.warmCount>=4&&!s.track.muted){
+      s.warming=false;
+      clearTimeout(s.armTimer);
+      try{
+        if(s.outputRoute==="media")armMedia(s);else startOutput(s);
+      }catch(e){fail(s,reportError(e))}
+    }
+    return;
+  }
+  if(!s.recording)return;
   if(!block?.length||block.length>8192||s.count+block.length>s.fs*9){
     fail(s,"Ogiltig eller för lång inspelning.");return;
   }
@@ -129,7 +145,7 @@ async function setUpInput(s){
   s.source=ctx.createMediaStreamSource(s.stream);
   if(ctx.audioWorklet && window.AudioWorkletNode){
     try{
-      await ctx.audioWorklet.addModule("./scanit-input.js?v=1.4");
+      await ctx.audioWorklet.addModule("./scanit-input.js?v=1.4.1");
       if(session!==s)return;
       s.processor=new window.AudioWorkletNode(ctx,"scanit-input",{numberOfInputs:1,numberOfOutputs:1,
         channelCount:1,channelCountMode:"explicit",outputChannelCount:[1]});
@@ -143,7 +159,7 @@ async function setUpInput(s){
     s.processor=ctx.createScriptProcessor(2048,1,1);
     s.inputEngine="legacy";
     s.processor.onaudioprocess=e=>{
-      if(s.recording&&session===s)inputBlock(s,new Float32Array(e.inputBuffer.getChannelData(0)));
+      if((s.warming||s.recording)&&session===s)inputBlock(s,new Float32Array(e.inputBuffer.getChannelData(0)));
       e.outputBuffer.getChannelData(0).fill(0);
     };
   }
@@ -152,7 +168,7 @@ async function setUpInput(s){
 }
 function beginRecording(s){
   s.recording=true;s.started=performance.now();
-  s.processor.port?.postMessage("record");
+  s.next=null;
   $("progress").hidden=false;
   s.ctx.onstatechange=()=>{if(s.ctx.state!=="running")fail(s,"Ljudsessionen avbröts.")};
   s.watchdog=setTimeout(()=>fail(s,"Ljuduppspelningen tog för lång tid."),8500);
@@ -228,6 +244,9 @@ function armMedia(s){
   const media=s.media=document.createElement("audio");
   media.setAttribute("playsinline","");
   media.preload="auto";
+  media.crossOrigin="anonymous";
+  media.hidden=true;
+  document.body.appendChild(media);
   media.onerror=()=>fail(s,"WAV-spelaren kunde inte ladda ljudet. Prova metod B.");
   media.onended=()=>{if(session===s)s.playbackEnded=true};
   media.onplaying=()=>{
@@ -280,7 +299,11 @@ start.onclick=async()=>{
     clearTimeout(s.armTimer);
     $("routeInfo").textContent=s.fs+" Hz · "+(s.inputEngine==="worklet"?"AudioWorklet":"kompatibilitetsläge")+
       (processingOff(s.settings)?" · ljudbehandling avstängd":" · ljudbehandlingen är inte bekräftat avstängd. Jämförelse med föremål är spärrad.");
-    if(s.outputRoute==="media")armMedia(s);else startOutput(s);
+    s.warming=true;
+    s.warmCount=0;
+    message("Kontrollerar att mikrofonen ger stabila ljuddata…");
+    s.armTimer=setTimeout(()=>fail(s,"Inga stabila ljuddata. Kontrollera mikrofonen och försök igen."),5000);
+    s.processor.port?.postMessage("record");
   }catch(e){fail(s,reportError(e))}
 };
 function cancelAll(reason){
@@ -351,7 +374,9 @@ $("otherRoute").onclick=()=>{
   if(session||last?.mode!=="diagnostic")return;
   $("mode").value="diagnostic";
   $("outputRoute").value=last.outputRoute==="media"?"webaudio":"media";
-  refreshStart();start.scrollIntoView({block:"center"});start.focus();
+  refreshStart();
+  start.scrollIntoView({block:"center"});
+  if(!start.disabled)start.click();
 };
 function writeTest(test){
   latestTest=test;saved=test;
@@ -424,7 +449,7 @@ $("copyLatest").onclick=()=>last&&copyMini([last]);
 $("copyAll").onclick=()=>records.length&&copyMini(records,true);
 $("testBundle").onclick=()=>{
   const tests=records.filter(r=>r.test).map(r=>r.test);
-  if(tests.length)download("scanit-tester-1.4.json",new Blob([JSON.stringify({schema:"scanit.bench-series.v1",rawAudioIncluded:false,tests})],{type:"application/json"}));
+  if(tests.length)download("scanit-tester-1.4.1.json",new Blob([JSON.stringify({schema:"scanit.bench-series.v1",rawAudioIncluded:false,tests})],{type:"application/json"}));
 };
 $("bundle").onclick=()=>{
   if(!records.length||!window.confirm("Exportera råljud från hela sessionen? Ljudet kan innehålla privata samtal."))return;

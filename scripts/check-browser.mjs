@@ -72,6 +72,48 @@ try{
     await page.reload();assert.ok(await page.isDisabled("#shareTest"));
     assert.ok(await page.isVisible("#oldTest"));
   }
+  // Route the actual decoded media and Web Audio buffers to a virtual MediaStream.
+  // This is a digital loopback. No acoustic path, device permission or human is involved.
+  if(isChrome){
+    await page.evaluate(()=>{
+      let current,mic;
+      const Context=window.AudioContext;
+      window.AudioContext=class extends Context{
+        constructor(...args){super(...args);current=this;}
+        createBufferSource(){
+          const player=super.createBufferSource();
+          if(mic)player.connect(mic);
+          return player;
+        }
+      };
+      Object.defineProperty(navigator.mediaDevices,"getUserMedia",{configurable:true,value:async()=>{
+        mic=current.createMediaStreamDestination();
+        return mic.stream;
+      }});
+      const play=HTMLMediaElement.prototype.play;
+      HTMLMediaElement.prototype.play=function(){
+        const source=current.createMediaElementSource(this);
+        source.connect(mic);
+        return play.call(this);
+      };
+    });
+    await page.check("#ok");
+    for(const route of ["media","webaudio"]){
+      await page.selectOption("#outputRoute",route);
+      await page.click("#start");
+      if(route==="media")await page.click("#playMedia");
+      await page.waitForFunction(()=>!document.querySelector("#downloadTest").disabled).catch(async e=>{
+        throw Error("Loopback "+route+" did not finish: "+await page.textContent("#status")+" "+errors.join(", ")+" "+e.message);
+      });
+      const test=await page.evaluate(()=>JSON.parse(localStorage.getItem("scanit.latest.bench.v2")));
+      const r=test.analysis;
+      console.log("Chrome digital loopback",route,r.status,r.referenceCount,r.bestHz,r.alignmentMs);
+      assert.equal(r.referenceCount,2);
+      assert.equal(r.bestHz,14000);
+      assert.ok(r.playbackEnded&&r.shamPassed);
+      assert.equal(r.outputRoute,route);
+    }
+  }
   assert.deepEqual(errors,[]);
   console.log(engine.name(),"mobile UI, offline controls, replay and lifecycle checks passed");
  }finally{await browser.close()}

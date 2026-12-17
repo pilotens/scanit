@@ -52,3 +52,11 @@ jobs:
 
       - name: Export web build
         run: npx expo export --platform web
+
+      - name: Install Playwright WebKit
+        run: npx playwright install --with-deps webkit
+
+      - name: Check mobile layout and WAV replay in WebKit
+        run: npm run test:browser
+        env:
+          SCANIT_WEBKIT: '1'

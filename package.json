@@ -10,9 +10,13 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
-    "mvp:check": "node scripts/mvp-check.mjs && npm run test:exports && npm run test:wake",
+    "mvp:check": "node scripts/mvp-check.mjs && npm run test:exports && npm run test:wake && npm run test:acoustic && npm run test:media && npm run test:swift && node scripts/check-hosted-browser.mjs",
     "test:exports": "node --experimental-strip-types scripts/check-measurement-export.mjs",
-    "test:wake": "node --experimental-strip-types scripts/check-screen-wake-lock.mjs"
+    "test:wake": "node --experimental-strip-types scripts/check-screen-wake-lock.mjs",
+    "test:acoustic": "node scripts/check-acoustic.mjs",
+    "test:media": "node --experimental-strip-types scripts/check-media.mjs",
+    "test:swift": "node scripts/check-native-signal.mjs",
+    "test:browser": "node scripts/check-browser.mjs"
   },
   "dependencies": {
     "expo": "~57.0.8",
@@ -35,7 +39,7 @@
   },
   "devDependencies": {
     "@types/react": "~19.2.2",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "playwright": "^1.56.1"
   }
 }
-

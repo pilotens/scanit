@@ -8,7 +8,6 @@ import { StatusPill } from '@/components/StatusPill';
 import { colors, radius, spacing } from '@/constants/theme';
 import type { RfPosition } from '@/domain/scanning';
 import { useScanSession } from '@/hooks/useScanSession';
-import { formatPercent } from '@/utils/format';
 
 const positionLabels: Record<RfPosition, string> = {
   'left-sternal': 'Vänster om bröstbenet',
@@ -25,7 +24,7 @@ export default function ScanScreen() {
   return (
     <Screen
       title="Utvidgad skanning"
-      subtitle="Klockdata synkroniseras med en simulerad kroppsnära RF-mätning">
+      subtitle="Simulerade klockvärden och RF-signaler. Inga verkliga sensorer används.">
       <Card>
         <View style={styles.phaseHeader}>
           <View style={styles.phaseCopy}>
@@ -78,14 +77,8 @@ export default function ScanScreen() {
           </View>
           <View style={styles.resultMetrics}>
             <View style={styles.resultMetric}>
-              <Text style={styles.metricLabel}>Indikationspoäng</Text>
+              <Text style={styles.metricLabel}>Demopoäng</Text>
               <Text style={styles.metricValue}>{result.assessment.score}/100</Text>
-            </View>
-            <View style={styles.resultMetric}>
-              <Text style={styles.metricLabel}>Konfidens</Text>
-              <Text style={styles.metricValue}>
-                {formatPercent(result.assessment.confidence)}
-              </Text>
             </View>
             <View style={styles.resultMetric}>
               <Text style={styles.metricLabel}>RF-positioner</Text>

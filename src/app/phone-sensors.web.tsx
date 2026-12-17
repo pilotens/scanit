@@ -201,9 +201,29 @@ export default function BrowserSensorLab() {
   }, []);
   useEffect(() => {
     if (!historyLoaded) return;
-    try { window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-100))); }
+    try {
+      if(history.length) window.localStorage.setItem(HISTORY_KEY, JSON.stringify(history.slice(-100)));
+      else window.localStorage.removeItem(HISTORY_KEY);
+    }
     catch { setStatus('Lokal lagring är otillgänglig. Exportera resultaten för att behålla dem.'); }
   }, [history, historyLoaded]);
+  useEffect(() => {
+    const clear = () => {
+      interruptRef.current();
+      setHistory([]); setControls({}); setRepeats({sternum:[],table:[]});
+      readings.current=[]; multi.current=emptyMulti();
+      setNote(''); setReference(''); setReport(null); setMeasurementInfo(null); setCaptured([]);
+      setScg(null); setCrossResult(null); setMultiResult(null); setSpectrum(null);
+      setManualCopy(null); setCopyStatus(''); setStatus('Sparade mätningar rensades.');
+    };
+    const storage = (e: StorageEvent) => {if((e.key===HISTORY_KEY||e.key===null)&&e.newValue===null)clear();};
+    window.addEventListener('scanit-clear-history',clear);
+    window.addEventListener('storage',storage);
+    return () => {
+      window.removeEventListener('scanit-clear-history',clear);
+      window.removeEventListener('storage',storage);
+    };
+  }, []);
 
   const stop = () => {
     if (!active.current) return;
@@ -223,8 +243,10 @@ export default function BrowserSensorLab() {
     if (result) {
       const validRef = reference.trim() && Number(reference)>=35 && Number(reference)<=220 ? Number(reference) : null;
       setHistory(previous => [...previous, {timestamp: info.timestamp, mode: measurementMode.current, rms: result.variationRms, scg: scgResult, referenceBpm: validRef, note: info.note, posture: postureRef.current, durationSeconds: result.durationSeconds, requestedDurationSeconds: CAPTURE_DURATION_SECONDS, interrupted: interrupted.current}].slice(-100));
+      if (isCaptureComplete(result.durationSeconds, interrupted.current) && result.quality !== "poor") {
       setControls(previous => ({...previous, [measurementMode.current]: {motion: result, spectrum: spectralResult}}));
       setRepeats(previous => ({...previous, [measurementMode.current]: [...previous[measurementMode.current], {rms: result.variationRms, scg: scgResult}].slice(-5)}));
+      }
     }
     setReport(result);
     setMeasurementPosture(postureRef.current);
@@ -504,7 +526,7 @@ export default function BrowserSensorLab() {
         <AppButton label="Radera lokal mäthistorik" secondary onPress={() => setHistory([])} />
       </Card>
       <Card>
-        <Text style={styles.heading}>Upprepbarhet · senaste fem mätningarna</Text>
+        <Text style={styles.heading}>Upprepbarhet · upp till fem fullständiga mätningar</Text>
         <Text style={styles.body}>Bröstben: {repeats.sternum.length}/5 mätningar · Bord: {repeats.table.length}/5 mätningar</Text>
         {(['sternum','table'] as const).map(key => { const summary = summarizeRepeats(repeats[key]); return <View key={key}>
           <Text style={styles.heading}>{key === 'sternum' ? 'Bröstben' : 'Bord'}</Text>

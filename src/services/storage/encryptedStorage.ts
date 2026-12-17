@@ -15,7 +15,7 @@ export const encryptedStorage: EncryptedRecordStore = {
     isPersistent: false,
     isEncrypted: false,
     label: 'Tillfälligt webbminne',
-    description: 'Webbdemon sparar inget efter omladdning. Native-appen använder krypterad lokal lagring.',
+    description: 'Demohistoriken försvinner efter omladdning. Rörelsehistoriken och den senaste tekniska ljudtestfilen sparas separat i webbläsaren utan appkryptering. Råljud sparas bara om du exporterar det.',
   },
   async get<T>(key: string): Promise<T | null> {
     const value = records.get(key);
@@ -34,5 +34,11 @@ export const encryptedStorage: EncryptedRecordStore = {
   },
   async clear(): Promise<void> {
     records.clear();
+    if (typeof window !== 'undefined') {
+      const storage = window.localStorage;
+      storage.removeItem('scanit-personal-signal-history-v1');
+      storage.removeItem('scanit.latest.bench.v2');
+      window.dispatchEvent(new Event('scanit-clear-history'));
+    }
   },
 };

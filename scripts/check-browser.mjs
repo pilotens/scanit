@@ -1,0 +1,78 @@
+import { chromium, webkit } from "playwright";
+import { createServer } from "node:http";
+import { readFileSync, existsSync } from "node:fs";
+import assert from "node:assert/strict";
+const files=["acoustic-mvp.html","acoustic-dsp.js","acoustic-lab.js","scanit-input.js"];
+const server=createServer((req,res)=>{
+  const path=new URL(req.url,"http://localhost").pathname;
+  const file=files.find(f=>path==="/scanit/"+f);
+  if(!file){res.writeHead(404);res.end();return}
+  res.writeHead(200,{"content-type":(file.endsWith(".html")?"text/html":"text/javascript")+"; charset=utf-8"});
+  res.end(readFileSync(new URL("../public/"+file,import.meta.url)));
+});
+await new Promise(resolve=>server.listen(0,"127.0.0.1",resolve));
+try{
+ const engine=process.env.SCANIT_WEBKIT==="1"?webkit:chromium;
+ const isChrome=engine===chromium;
+ const installed=existsSync("/usr/bin/google-chrome");
+ const browser=await engine.launch(isChrome?{
+  ...(installed?{channel:"chrome"}:{}),
+  args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream","--mute-audio"]
+ }:{});
+ try {
+  const page=await browser.newPage({viewport:{width:375,height:812},deviceScaleFactor:2,isMobile:true});
+  const errors=[];
+  page.on("pageerror",error=>errors.push(error.message));
+  page.setDefaultTimeout(15000);
+  await page.goto("http://127.0.0.1:"+server.address().port+"/scanit/acoustic-mvp.html?v=1.4");
+  const width=()=>page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth);
+  assert.deepEqual(errors,[]);
+  assert.ok(await width(),"mobile layout overflow");
+  assert.ok(await page.isDisabled("#start"));
+  await page.evaluate(()=>document.querySelector("#selfTest").closest("details").open=true);
+  await page.click("#selfTest");
+  await page.waitForFunction(()=>document.querySelector("#selfReport").textContent.includes("Syntetiska testdata"));
+  assert.equal((await page.textContent("#selfReport")).split("✓").length-1,5);
+  // Same dimensions as the upstream WAV. Generated locally; never download recordings in CI.
+  const pcm=Buffer.alloc(3962148);
+  pcm.write("RIFF",0);pcm.writeUInt32LE(pcm.length-8,4);pcm.write("WAVEfmt ",8);pcm.writeUInt32LE(16,16);
+  pcm.writeUInt16LE(1,20);pcm.writeUInt16LE(1,22);pcm.writeUInt32LE(48000,24);pcm.writeUInt32LE(96000,28);
+  pcm.writeUInt16LE(2,32);pcm.writeUInt16LE(16,34);pcm.write("data",36);pcm.writeUInt32LE(pcm.length-44,40);
+  for(let i=44;i<pcm.length;i+=2)pcm.writeInt16LE(Math.round(1000*Math.sin(Math.PI*21000*(i-44)/48000)),i);
+  await page.setInputFiles("#import",{name:"fixture.wav",mimeType:"audio/wav",buffer:pcm});
+  await page.waitForFunction(()=>document.querySelector("#verdict").textContent.includes("bärvåg registrerades"));
+  assert.ok(await page.isDisabled("#shareTest"),"file import cannot be shared as live device data");
+  assert.ok(await width(),"result overflow");
+  if(isChrome){
+    await page.check("#ok");
+    await page.click("#speakerTest");
+    await page.waitForFunction(()=>!document.querySelector("#speakerHeard").disabled);
+    await page.selectOption("#speakerHeard","unsure");
+    for(const route of ["media","webaudio"]){
+      await page.selectOption("#outputRoute",route);
+      await page.click("#start");
+      if(route==="media")await page.click("#playMedia");
+      await page.waitForFunction(()=>!document.querySelector("#downloadTest").disabled).catch(async e=>{
+        throw Error("No saved "+route+" result: "+await page.textContent("#status")+" "+errors.join(", ")+" "+e.message);
+      });
+      const test=await page.evaluate(()=>JSON.parse(localStorage.getItem("scanit.latest.bench.v2")));
+      assert.equal(test.appVersion,"1.4");
+      assert.equal(test.analysis.outputRoute,route);
+      assert.equal(test.analysis.inputEngine,"worklet");
+      assert.ok(test.analysis.playbackEnded);
+      assert.equal(test.analysis.bestHz,null,"independent fake microphone should not validate output");
+      assert.equal(test.rawAudioIncluded,false);
+      assert.ok(await width(),"AUTO result overflow");
+      console.log("Chrome synthetic microphone",route,test.analysis.status,test.analysis.inputEngine);
+    }
+    await page.selectOption("#outputRoute","media");
+    await page.click("#start");await page.waitForSelector("#playMedia");await page.click("#stop");
+    assert.ok(await page.isDisabled("#downloadTest"));
+    assert.ok(await page.isDisabled("#heardReference"));
+    await page.reload();assert.ok(await page.isDisabled("#shareTest"));
+    assert.ok(await page.isVisible("#oldTest"));
+  }
+  assert.deepEqual(errors,[]);
+  console.log(engine.name(),"mobile UI, offline controls, replay and lifecycle checks passed");
+ }finally{await browser.close()}
+}finally{server.closeAllConnections();server.close()}

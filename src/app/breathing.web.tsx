@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useMediaCapture } from '@/hooks/useMediaCapture.web';
 import { Text, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { AppButton } from '@/components/AppButton';
@@ -10,49 +11,50 @@ import { analyzeBreathing, type BreathingReport, type BreathingPoint } from '@/s
 export default function BreathingScreen(){
  const [status,setStatus]=useState('Redo att mäta');
  const [elapsed,setElapsed]=useState(0);
- const [running,setRunning]=useState(false);
+ const { begin, stop, running } = useMediaCapture(setStatus);
  const [report,setReport]=useState<BreathingReport|null>(null);
- const stopRef=useRef<()=>void>(()=>{});
- const cleanup=useRef<()=>void>(()=>{});
- useEffect(()=>()=>cleanup.current(),[]);
  const start=async()=>{
+  const capture=begin(); if(!capture)return;
+  setStatus("Begär mikrofonåtkomst…");
   setReport(null);setElapsed(0);
-  let stream:MediaStream|undefined;let context:AudioContext|undefined;
   try{
    if(!navigator.mediaDevices?.getUserMedia)throw new Error('Mikrofon kräver Safari via HTTPS.');
-   stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
-   context=new AudioContext();await context.resume();
+   const context=new AudioContext();
+   capture.disposeWith(()=>{void context.close().catch(()=>{});});
+   await context.resume();
+   if(!capture.active())return;
+   const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false},video:false});
+   if(!capture.attach(stream))return;
+   if(context.state!=="running")await context.resume();
+   if(!capture.active())return;
+   if(context.state!=="running")throw Error("Ljudkontexten är inaktiv.");
+   capture.started();
    const source=context.createMediaStreamSource(stream);
    const analyser=context.createAnalyser();analyser.fftSize=2048;
    source.connect(analyser);
    const samples=new Float32Array(analyser.fftSize);
    const points:BreathingPoint[]=[];
    const started=performance.now();
-   let active=true;
+   context.onstatechange=()=>{if(capture.active()&&context.state!=="running")stop()};
    const tick=window.setInterval(()=>{
-    if(!active)return;
+    if(!capture.active())return;
     analyser.getFloatTimeDomainData(samples);
     let sum=0;
     for(const sample of samples)sum+=sample*sample;
     points.push({t:performance.now(),amplitude:Math.sqrt(sum/samples.length)});
     setElapsed(Math.min(40,Math.floor((performance.now()-started)/1000)));
    },100);
+   capture.disposeWith(()=>window.clearInterval(tick));
    const finish=()=>{
-    if(!active)return;active=false;
-    window.clearInterval(tick);window.clearTimeout(timeout);
-    stream?.getTracks().forEach(track=>track.stop());
-    void context?.close();
-    setRunning(false);
+    if(!capture.finish())return;
     setReport(analyzeBreathing(points));
     setStatus('Mätning klar');
    };
    const timeout=window.setTimeout(finish,40000);
-   stopRef.current=finish;cleanup.current=finish;
-   setRunning(true);setStatus('Lyssnar efter återkommande andningsljud…');
+   capture.disposeWith(()=>window.clearTimeout(timeout));
+   setStatus('Lyssnar efter återkommande andningsljud…');
   }catch(e){
-   stream?.getTracks().forEach(track=>track.stop());
-   if(context)void context.close();
-   setRunning(false);setStatus(e instanceof Error?e.message:'Mikrofonen kunde inte starta');
+   if(capture.finish())setStatus(e instanceof Error?e.message:'Mikrofonen kunde inte starta');
   }
  };
  return <Screen title="ScanIt · Andning" subtitle="Verklig ljudmätning med iPhone-mikrofon">
@@ -62,8 +64,8 @@ export default function BreathingScreen(){
    <Text style={styles.body}>Ljud analyseras lokalt i webbläsaren och spelas inte in eller laddas upp.</Text>
    <Text style={styles.status}>{status}</Text>
    {running?<Text style={styles.value}>{elapsed} / 40 s</Text>:null}
-   <AppButton label="Starta andningsmätning" onPress={start}/>
-   <AppButton label="Stoppa" secondary onPress={()=>stopRef.current()}/>
+   <AppButton label="Starta andningsmätning" onPress={start} disabled={running}/>
+   <AppButton label="Stoppa" secondary onPress={stop} disabled={!running}/>
   </Card>
   {report?<Card>
    <Text style={styles.heading}>Andningsanalys</Text>

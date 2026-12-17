@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
 import { Card } from '@/components/Card';
@@ -20,8 +20,23 @@ export default function DashboardScreen() {
   return (
     <Screen
       title="ScanIt"
-      subtitle="Verkliga iPhone-sensorer och separat forskningssimulering">
-      <Card muted><Text style={styles.warningTitle}>Verklig mätning: välj rörelsemätning nedan</Text><Text style={styles.warningBody}>Övriga värden och den anatomiska rekonstruktionen är demo. iPhone kan inte avbilda inre organ utan extern utrustning.</Text></Card>
+      subtitle="Mätningar på telefonen och en separat demomiljö">
+      <Card>
+        <Text style={styles.heroTitle}>Mät med telefonen</Text>
+        <Text style={styles.cardBody}>Ljudlabbet testar högtalare och mikrofon mot föremål. Välj rörelsemätning för en 60 sekunders registrering i webbläsaren.</Text>
+        <AppButton label="Öppna ljudlabbet · 1.4" onPress={() => {
+          const url = 'https://pilotens.github.io/scanit/acoustic-mvp.html?v=1.4';
+          if (Platform.OS === 'web') {
+            window.location.assign(new URL('acoustic-mvp.html?v=1.4', window.location.href).href);
+          } else {
+            void Linking.openURL(url);
+          }
+        }} />
+        <AppButton label="Starta rörelsemätning" secondary onPress={() => router.push('/phone-sensors')} />
+        <AppButton label="Mät andning med mikrofonen" secondary onPress={() => router.push('/breathing')} />
+        <AppButton label="Mät puls med kameran" secondary onPress={() => router.push('/pulse')} />
+        <Text style={styles.cardBody}>Experimentella funktioner. En mikrofonsignal ger ingen bild av kroppens inre.</Text>
+      </Card>
       <Card style={styles.hero}>
         <View style={styles.heroHeader}>
           <View style={styles.heroCopy}>
@@ -34,9 +49,6 @@ export default function DashboardScreen() {
         <Text style={styles.heroBody}>
           {latestAssessment?.summary ?? 'Genomför en skanning för att skapa en första baslinje.'}
         </Text>
-        <AppButton label="Mät andning med mikrofonen (experimentellt)" onPress={() => router.push('/breathing')} />
-        <AppButton label="Mät puls med kameran (experimentellt)" onPress={() => router.push('/pulse')} />
-        <AppButton label="Starta verklig rörelsemätning" onPress={() => router.push('/phone-sensors')} />
         <AppButton label="Demonstrera simulerad RF-skanning" secondary onPress={() => router.push('/scan')} />
         <AppButton label="Öppna Imaging Lab (simulering)" secondary onPress={() => router.push('/imaging')} />
       </Card>
@@ -81,7 +93,7 @@ export default function DashboardScreen() {
       <Card muted>
         <Text style={styles.warningTitle}>Forskningsprototyp</Text>
         <Text style={styles.warningBody}>
-          Alla sensorvärden är simulerade. Appen diagnostiserar eller utesluter inte hjärtinfarkt och får inte försena kontakt med vården.
+          Klockvärden och RF-skanning är simulerade. Appen diagnostiserar eller utesluter inte hjärtinfarkt och får inte försena kontakt med vården.
         </Text>
       </Card>
     </Screen>

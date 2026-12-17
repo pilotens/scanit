@@ -77,7 +77,6 @@ const deriveAssessment = (
   return {
     level,
     score,
-    confidence: 0.82,
     title: titles[level],
     summary:
       level === 'normal'
@@ -87,7 +86,7 @@ const deriveAssessment = (
       {
         id: 'heart-rate',
         label: 'Puls mot baslinje',
-        value: `${heartRateBpm} bpm (${heartRateDelta >= 1 ? '+' : ''}${heartRateBpm - baseline.restingHeartRateBpm})`,
+        value: `${heartRateBpm} bpm (${heartRateBpm > baseline.restingHeartRateBpm ? '+' : ''}${heartRateBpm - baseline.restingHeartRateBpm})`,
         contribution: heartRateDelta > 15 ? 'concerning' : 'reassuring',
       },
       {

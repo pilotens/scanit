@@ -8,3 +8,11 @@ web-build/
 .env.*
 !.env.example
 coverage/
+
+# Keep technical bench reports and microphone data out of source control.
+/temporary-tests/
+scanit-*.wav
+scanit-*.caf
+scanit-*.json
+/native-bench/build/
+/native-bench/*.xcodeproj/

@@ -46,7 +46,7 @@ export type RiskEvidence = {
 export type RiskAssessment = {
   level: RiskLevel;
   score: number;
-  confidence: number;
+  confidence?: number; // Legacy records only.
   title: string;
   summary: string;
   evidence: RiskEvidence[];

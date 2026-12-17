@@ -5,10 +5,11 @@ export function estimateOpticalPulse(points: Point[]): PulseResult {
   const durationSeconds = points.length > 1 ? (points[points.length - 1]!.t - points[0]!.t) / 1000 : 0;
   const base = { sampleCount: points.length, durationSeconds, waveform: [] as number[] };
   const insufficient = (reason: string): PulseResult => ({ ...base, bpm: null, quality: 'insufficient', explanation: reason });
+  if (points.some(p=>!Number.isFinite(p.t)||!Number.isFinite(p.value))) return insufficient('Ogiltiga kameradata.');
   if (durationSeconds < 18 || points.length < 150) return insufficient('För kort eller ojämn registrering. Håll fingret stilla över kameran i minst 20 sekunder.');
   const intervals = points.slice(1).map((p, i) => p.t - points[i]!.t);
   const medianInterval = [...intervals].sort((a,b)=>a-b)[Math.floor(intervals.length/2)] ?? 0;
-  if (medianInterval < 30 || medianInterval > 140 || intervals.filter(x=>x > 250).length > 4) return insufficient('Kameran gav för ojämn bildfrekvens.');
+  if (medianInterval < 30 || medianInterval > 140 || intervals.some(x=>x<=0||x>500) || intervals.filter(x=>x > 250).length > 4) return insufficient('Kameran gav för ojämn bildfrekvens.');
   const start = points[0]!.t, end = points[points.length - 1]!.t;
   const hz = 20, step = 1000 / hz;
   const values: number[] = [];
@@ -46,6 +47,8 @@ export function estimateOpticalPulse(points: Point[]): PulseResult {
   const strength=2*best.power/(totalPower || 1);
   const competing=scores.filter(s=>Math.abs(s.bpm-best.bpm)>12)[0];
   const separation=best.power/(competing?.power || 1e-9);
+  const harmonic=scores.find(s=>Math.abs(s.bpm*2-best.bpm)<=3);
+  if(harmonic && harmonic.power>=best.power*.15) return insufficient('Två möjliga pulsfrekvenser. Upprepa mätningen i jämnt ljus.');
   const windowBest = (part:number[]) => {
     let winner={bpm:0,power:0};
     for(let bpm=45;bpm<=180;bpm+=1){

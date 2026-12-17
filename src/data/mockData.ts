@@ -49,11 +49,11 @@ export const initialSensors: SensorConnection[] = [
   {
     id: 'phone-demo',
     kind: 'phone',
-    name: 'Phone Processing Unit',
+    name: 'Telefon · demo',
     status: 'connected',
     primary: false,
     capabilities: ['Fusion', 'Local inference', 'Encrypted storage'],
-    simulated: false,
+    simulated: true,
   },
 ];
 
@@ -68,7 +68,6 @@ export const initialScanSessions: ScanSession[] = [
     assessment: {
       level: 'normal',
       score: 18,
-      confidence: 0.79,
       title: 'Inga tydliga avvikelser i demodata',
       summary: 'Signalerna låg nära den simulerade personliga baslinjen.',
       evidence: [

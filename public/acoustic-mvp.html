@@ -1,352 +1,143 @@
-<!doctype html><html lang="sv"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ScanIt · Acoustic MVP</title><style>body{font:16px system-ui;background:#101b2c;color:#e8f0f7;margin:0;padding:20px;max-width:760px;margin:auto}h1{font-size:28px}section{background:#1b2b40;padding:16px;border-radius:14px;margin:14px 0}button{background:#8ad9ce;color:#10243a;border:0;border-radius:10px;padding:13px;font-size:16px;font-weight:650;margin:5px 0;width:100%}button:disabled{opacity:.45}label{display:block;line-height:1.55}small{color:#bac9d6}canvas{width:100%;height:210px;background:#101b2c;border-radius:8px}pre{white-space:pre-wrap;overflow-wrap:anywhere}input{width:20px;height:20px}</style><h1>ScanIt / Acoustic MVP 1.3</h1><p>Mikrofon + högtalare · akustisk forskningsprototyp utan tillbehör. Ingen kamera.</p><section><strong>Endast bänktest mot föremål</strong><p>Inte en kroppsskanner. Testa mot en stillastående kartong eller vägg. AUTO innehåller hörbara högfrekventa toner. Ingen kroppskontakt, inga hörlurar, håll telefonen borta från öron och djur, ställ systemvolymen lågt och avbryt vid obehag. Låg digital signalnivå är inte en verifierad ljudtrycksnivå.</p><label><input id="ok" type="checkbox"> Jag har läst instruktionen och använder låg volym mot ett föremål.</label><div style="border-top:1px solid #53677e;margin-top:12px;padding-top:12px"><strong>Steg 1 · högtalare utan mikrofon</strong><p>Spelar två korta hörbara 1 kHz-toner utan mikrofonåtkomst. Använd telefonens högtalare, koppla bort hörlurar och Bluetooth-ljud och håll låg systemvolym.</p><button id="speakerTest">Testa högtalaren (1 sekund)</button><p id="speakerStatus" role="status">Ej testad.</p><label for="speakerHeard">Hörde du tonerna?</label><select id="speakerHeard" disabled style="width:100%;padding:10px;font:inherit"><option value="unknown">Ej angivet</option><option value="yes">Ja</option><option value="no">Nej</option><option value="unsure">Osäker</option></select></div><label for="mode">Steg 2 · Mätläge</label><select id="mode" style="width:100%;padding:10px;font:inherit"><option value="diagnostic">AUTO · ljudkedja / kodade toner (1, 3 och 14 kHz)</option><option value="pulse">Tidigare · upprepade referens- och testtoner (1–16 kHz)</option><option value="sweep">Brett frekvenstest · 3–22 kHz (hörbara toner)</option><option value="carrier">21 kHz · bärvåg och fas (föremål)</option><option value="chirp">16–20 kHz · respons över tidsfördröjning (föremål)</option><option value="passive">Passiv mikrofon · ingen sändning</option></select><label for="outputRoute">AUTO · uppspelningsmetod</label><select id="outputRoute" style="width:100%;padding:10px;font:inherit"><option value="media">A · separat ljudspelare (ny metod)</option><option value="webaudio">B · Web Audio efter mikrofonstart</option></select><button id="start" disabled>Starta mätning (5,5 s)</button><button id="playMedia" hidden disabled>Spela testet med mikrofonen aktiv</button><small>Metod A använder ett separat WAV-ljud direkt i Safari, inte Web Audio för uppspelning. Metod B använder samma signal via Web Audio. Använd samma låga systemvolym i båda fallen.</small><button id="stop" disabled>Avbryt</button><p id="status" role="status">Öppna i Safari via HTTPS. Testresultatet sparas lokalt.</p></section><section><h2>Senaste testet</h2><p>Tekniska bänktester sparas automatiskt lokalt i webbläsaren. Ingen nyckel eller inloggning behövs. Spara JSON-filen och bifoga den i samma ChatGPT-tråd. Ingen kopiering behövs.</p><label for="heardReference">Hörde du referenstonerna under senaste AUTO-testet? (1 och 3 kHz, med mikrofon)</label><select id="heardReference" disabled style="width:100%;padding:10px;font:inherit"><option value="unknown">Ej angivet</option><option value="yes">Ja</option><option value="no">Nej</option><option value="unsure">Osäker</option></select><p id="testStatus" role="status">Inget test sparat ännu.</p><button id="downloadTest" disabled>Spara senaste testfilen (JSON)</button><button id="shareTest" disabled>Dela senaste testfilen (kan öppna ny chatt)</button><button id="eraseTest" disabled>Radera lokalt test</button><small>Filen innehåller tekniska mätvärden, inte råljud. Om ChatGPT inte visas i delningsmenyn, spara filen och bifoga den i chatten.</small></section><section><h2>Akustisk respons</h2><p id="plotLabel">Ingen analys ännu.</p><pre id="bandReport">Frekvensanalys: ingen mätning.</pre><canvas id="plot" width="760" height="210" aria-label="Matchad akustisk respons över relativa tidsfördröjningar"></canvas><pre id="report">Ingen mätning.</pre><small>Ingen absolut distans, anatomisk position eller blodflödesmätning. Graferna är uppmätta signaler, inte anatomiska bilder.</small><button id="bundle" disabled>Spara fullständig rådata (JSON-fil)</button><button id="copyLatest" disabled>Kopiera senaste mätningen (mini)</button><button id="copyAll" disabled>Kopiera hela sessionen (mini)</button><textarea id="miniPreview" hidden readonly style="width:100%;min-height:80px;box-sizing:border-box"></textarea><p id="bundleInfo">Inga mätningar i denna session.</p><button id="clearAll" disabled>Rensa session</button><details><summary>Separata filer (valfritt)</summary><button id="json" disabled>Exportera analys (JSON)</button><button id="wav" disabled>Exportera råljud (WAV)</button></details><p><small>All kopiering är begränsad till högst 500 tecken. För full analys, bifoga JSON-filen i chatten i stället för att klistra in den.</small></p><p><small>Samlad export innehåller råa Float32-sampel utan WAV-kvantisering, alla analyser och mätinställningar från högst 12 mätningar. Ljud kan innehålla privata samtal. Inget skickas automatiskt.</small></p></section><section><h2>Kontroll mot föremål</h2><p>Behåll telefonen och volymen i samma läge. Gör tre separata mätningar med fri testyta, därefter tre med ett stillastående föremål i testytan. Ingen kroppsmätning. Jämförelsen kräver bekräftat avstängd ljudbehandling.</p><button id="control" disabled>Lägg till senaste som kontroll (0/3)</button><button id="target" disabled>Lägg till senaste som föremål (0/3)</button><button id="reset">Nollställ jämförelse</button><canvas id="diffPlot" width="760" height="210" aria-label="Relativ skillnad mellan kontroll och föremål"></canvas><pre id="diffReport">Ingen jämförelse.</pre><small>Turkos: kontroll. Orange: föremål. Relativ tidsfördröjning från starkaste referenstopp; inte avstånd eller anatomi.</small><button id="diffExport" disabled>Exportera jämförelse (JSON)</button></section><section><h2>Forskningsreplay</h2><p>Importera en lokal mono PCM16 WAV-fil från Phonotonos eller annan källa. Analysen extraherar bärvåg, amplitud och fassteg; den är inte den fullständiga publicerade Doppler-algoritmen.</p><input id="import" style="width:100%;height:auto" type="file" accept=".wav,audio/wav"><p><a style="color:#8ad9ce" href="https://github.com/Phonotonos/Phonotonos/blob/main/DataExample/sample.wav" target="_blank" rel="noopener">Originalinspelning från forskarna</a></p><button id="copy" disabled>Kopiera senaste mätningen (mini)</button><textarea id="summary" hidden readonly style="width:100%;min-height:120px;box-sizing:border-box"></textarea></section><script>
-function fft(r,i,inverse=false){const n=r.length;for(let a=1,b=0;a<n;a++){let bit=n>>1;for(;b&bit;bit>>=1)b^=bit;b^=bit;if(a<b){[r[a],r[b]]=[r[b],r[a]];[i[a],i[b]]=[i[b],i[a]]}}for(let len=2;len<=n;len*=2){const angle=(inverse?2:-2)*Math.PI/len,cr=Math.cos(angle),ci=Math.sin(angle);for(let a=0;a<n;a+=len){let wr=1,wi=0;for(let b=0;b<len/2;b++){const x=a+b,y=x+len/2,tr=r[y]*wr-i[y]*wi,ti=r[y]*wi+i[y]*wr;r[y]=r[x]-tr;i[y]=i[x]-ti;r[x]+=tr;i[x]+=ti;const next=wr*cr-wi*ci;wi=wr*ci+wi*cr;wr=next}}}if(inverse)for(let a=0;a<n;a++){r[a]/=n;i[a]/=n}}
-function probe(fs){if(!Number.isFinite(fs)||fs<44100||fs>96000)throw Error("Samplingsfrekvens 44,1–96 kHz krävs");const period=Math.round(fs*.125),length=Math.round(fs*.02),samples=new Float32Array(length);for(let k=0;k<length;k++){const t=k/fs;samples[k]=Math.sin(2*Math.PI*(16000*t+0.5*4000/(length/fs)*t*t))*(.5-.5*Math.cos(2*Math.PI*k/(length-1)))}return {period,samples,fs}}
-function analyze(data,fs){const {period:p,samples:s}=probe(fs);if(data.length<fs*2||data.length>fs*15)throw Error("Ogiltig inspelningslängd");let clip=0;for(const x of data){if(!Number.isFinite(x))throw Error("Icke-finit sampel");if(Math.abs(x)>=.995)clip++}let n=1;while(n<2*p+s.length)n*=2;const qr=new Float64Array(n),qi=new Float64Array(n);qr.set(s);fft(qr,qi);const energy=s.reduce((v,x)=>v+x*x,0),mean=new Float64Array(p),sq=new Float64Array(p);let frames=0;for(let off=0;off+2*p<=data.length;off+=p){const r=new Float64Array(n),i=new Float64Array(n);r.set(data.subarray(off,off+2*p));fft(r,i);for(let j=0;j<n;j++){const a=r[j],b=i[j];r[j]=a*qr[j]+b*qi[j];i[j]=b*qr[j]-a*qi[j]}fft(r,i,true);for(let j=0;j<p;j++){const v=Math.abs(r[j])/energy;mean[j]+=v;sq[j]+=v*v}frames++}let peak=0;for(let j=0;j<p;j++){mean[j]/=frames;sq[j]=Math.sqrt(Math.max(0,sq[j]/frames-mean[j]**2));if(mean[j]>mean[peak])peak=j}const med=Array.from(mean).sort((a,b)=>a-b)[p>>1],ratio=mean[peak]/Math.max(med,1e-8),status=clip/data.length>.005?"clipping":mean[peak]<.00003||ratio<6?"probe-not-established":"periodic-probe-observed";return {schema:"scanit.acoustic.bench.v1",sampleRate:fs,periodSamples:p,frames,clippedFraction:clip/data.length,peakLagSamples:peak,peakToMedian:ratio,peakAmplitude:mean[peak],status,mean:Array.from(mean),variation:Array.from(sq),anatomicalImaging:false,scope:"Uncalibrated periodic matched-filter response. Direct coupling, room reflections and interference are not separated."}}
-function compareBench(controls,targets){
- const invalid=reason=>({schema:"scanit.acoustic.differential.v1",status:"insufficient-evidence",reason,anatomicalImaging:false});
- if(!Array.isArray(controls)||!Array.isArray(targets)||controls.length!==3||targets.length!==3)return invalid("Three control and three target captures required");
- const all=[...controls,...targets],fs=all[0]?.sampleRate,p=Math.round(fs*.125);
- if(!Number.isFinite(fs)||fs<44100||fs>96000)return invalid("Unsupported sample rate");
- const keys=["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"], settings=JSON.stringify(keys.map(k=>all[0]?.trackSettings?.[k]??null));
- const sig=r=>JSON.stringify(["startHz","endHz","durationMs","periodMs","digitalGain"].map(k=>r?.signal?.[k]??null));
- if(all.some(r=>r?.schema!=="scanit.acoustic.bench.v1"||r.source!=="live-browser-microphone"||r.sampleRate!==fs||r.periodSamples!==p||r.status!=="periodic-probe-observed"||!(r.frames>=25)||!(r.clippedFraction>=0&&r.clippedFraction<=.005)||!Array.isArray(r.mean)||r.mean.length!==p||r.mean.some(v=>!Number.isFinite(v)||v<0)||!Array.isArray(r.variation)||r.variation.length!==p||r.variation.some(v=>!Number.isFinite(v)||v<0)||sig(r)!=="[16000,20000,20,125,0.005]"||JSON.stringify(keys.map(k=>r.trackSettings?.[k]??null))!==settings))return invalid("Capture settings, source or quality differ");
- if(all.some(r=>r.trackSettings?.echoCancellation!==false||r.trackSettings?.noiseSuppression!==false||r.trackSettings?.autoGainControl!==false))return invalid("Unprocessed audio settings not confirmed");
- if(all.some(r=>typeof r.captureId!=="string"||!r.captureId)||new Set(all.map(r=>r.captureId)).size!==6)return invalid("Six separate captures required");
- const smooth=Math.max(2,Math.round(fs*.00012)),guard=Math.round(fs*.001),span=Math.round(fs*.025),mod=i=>(i%p+p)%p;
- const median=xs=>[...xs].sort((a,b)=>a-b)[Math.floor(xs.length/2)];
- const prepared=[];
- for(const r of all){
-  const env=new Float64Array(p);for(let i=0;i<p;i++){let sum=0;for(let j=-smooth;j<=smooth;j++)sum+=r.mean[mod(i+j)]**2;env[i]=Math.sqrt(sum/(2*smooth+1))}
-  let anchor=0;for(let i=1;i<p;i++)if(env[i]>env[anchor])anchor=i;
-  const amplitude=env[anchor];let second=0;for(let i=0;i<p;i++)if(Math.min(mod(i-anchor),mod(anchor-i))>guard)second=Math.max(second,env[i]);
-  if(amplitude<.00003||amplitude<1.6*second||r.variation[anchor]>amplitude*.6)return invalid("Stable dominant reference peak not established");
-  const values=Array.from({length:span},(_,i)=>env[mod(anchor+i)]/amplitude);
-  prepared.push({anchor,amplitude,values});
- }
- const amplitudes=prepared.map(x=>x.amplitude);if(Math.max(...amplitudes)/Math.min(...amplitudes)>1.5)return invalid("Reference amplitude changed too much");
- const baseline=[],target=[],delta=[],controlSpread=[],targetSpread=[];
- for(let i=0;i<span;i++){const a=prepared.slice(0,3).map(x=>x.values[i]),b=prepared.slice(3).map(x=>x.values[i]);baseline.push(median(a));target.push(median(b));delta.push(target[i]-baseline[i]);controlSpread.push(Math.max(...a)-Math.min(...a));targetSpread.push(Math.max(...b)-Math.min(...b))}
- let best=null,run=0,lastSign=0;const minRun=Math.max(2,Math.round(fs*.00015));
- for(let i=guard;i<span;i++){const threshold=Math.max(.035,2.5*controlSpread[i],2.5*targetSpread[i]);if(Math.abs(delta[i])>threshold){const sign=Math.sign(delta[i]);if(sign!==lastSign)run=0;lastSign=sign;run++;if(run>=minRun){const start=i-run+1;for(let j=start;j<=i;j++)if(!best||Math.abs(delta[j])>Math.abs(best.change))best={relativeLagSamples:j,relativeLagMs:1000*j/fs,change:delta[j]}}}else{run=0;lastSign=0}}
- return {schema:"scanit.acoustic.differential.v1",status:best?"repeatable-response-change":"no-repeatable-change-established",sampleRate:fs,guardSamples:guard,anchorType:"dominant-peak-hypothesis",candidate:best,baseline,target,delta,controlSpread,targetSpread,referenceAmplitudeRange:[Math.min(...amplitudes),Math.max(...amplitudes)],captureIds:all.map(r=>r.captureId),anatomicalImaging:false,scope:"Relative normalized acoustic response; not calibrated distance, isolated echo, internal anatomy or medical measurement."};
-}
-// Independent generic WAV and windowed complex demodulation implementation. No upstream code copied.
-function decodeWav(bytes){
- if(!(bytes instanceof Uint8Array)||bytes.length<44||bytes.length>32*1024*1024)throw Error("Invalid WAV size");
- const d=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),str=(p,n)=>String.fromCharCode(...bytes.subarray(p,p+n));
- if(str(0,4)!=="RIFF"||str(8,4)!=="WAVE"||d.getUint32(4,true)+8!==bytes.length)throw Error("Expected complete RIFF/WAVE");
- let format=null,raw=null;
- for(let p=12;p+8<=bytes.length;){const id=str(p,4),n=d.getUint32(p+4,true),a=p+8;if(a+n>bytes.length)throw Error("Truncated chunk");if(id==="fmt "){if(n<16||format)throw Error("Invalid fmt");format={type:d.getUint16(a,true),channels:d.getUint16(a+2,true),rate:d.getUint32(a+4,true),align:d.getUint16(a+12,true),bits:d.getUint16(a+14,true)};}if(id==="data"){if(raw)throw Error("Multiple data chunks");raw={a,n};}p=a+n+(n%2);}
- if(!format||!raw||format.type!==1||format.channels!==1||format.bits!==16||format.align!==2||format.rate<44000||format.rate>96000||raw.n%2)throw Error("Only mono PCM16 44–96 kHz WAV supported");
- const samples=new Float32Array(raw.n/2);for(let i=0;i<samples.length;i++)samples[i]=d.getInt16(raw.a+2*i,true)/32768;
- return {samples,sampleRate:format.rate};
-}
-
-function analyzeCarrier(samples,sampleRate,{carrierHz=21000,windowSeconds=1024/48000}={}){
- if(!(samples instanceof Float32Array)||!Number.isFinite(sampleRate)||sampleRate<44000||sampleRate>96000||!Number.isFinite(carrierHz)||carrierHz<1000||carrierHz>=sampleRate/2||!Number.isFinite(windowSeconds)||windowSeconds<.01||windowSeconds>.1||samples.length<sampleRate||samples.length>sampleRate*180)throw Error("Invalid carrier analysis");
- const n=Math.round(sampleRate*windowSeconds),blocks=Math.floor(samples.length/n),out=[],c=new Float64Array(n),s=new Float64Array(n);
- for(let i=0;i<n;i++){const w=.5-.5*Math.cos(2*Math.PI*i/(n-1));c[i]=w*Math.cos(2*Math.PI*carrierHz*i/sampleRate);s[i]=-w*Math.sin(2*Math.PI*carrierHz*i/sampleRate);}
- let clipped=0,energy=0,previous=0,unwrapped=0;
- for(let b=0;b<blocks;b++){let re=0,im=0,power=0;for(let i=0;i<n;i++){const v=samples[b*n+i];if(!Number.isFinite(v))throw Error("Nonfinite sample");if(Math.abs(v)>=.999)clipped++;power+=v*v;re+=v*c[i];im+=v*s[i];}energy+=power;
- const phase0=Math.atan2(im,re)-2*Math.PI*carrierHz*b*n/sampleRate,phase=Math.atan2(Math.sin(phase0),Math.cos(phase0));const delta=b?Math.atan2(Math.sin(phase-previous),Math.cos(phase-previous)):0;unwrapped+=delta;previous=phase;
- const amplitude=4*Math.hypot(re,im)/(n-1),rms=Math.sqrt(power/n);out.push({t:(b+.5)*n/sampleRate,amplitude,phase,unwrapped,delta,rms,carrierFraction:rms>0?Math.min(1,amplitude**2/(2*rms*rms)):0});}
- const med=a=>{const b=[...a].sort((a,b)=>a-b);return b[Math.floor(b.length/2)]??0;};
- const medianAmplitude=med(out.map(p=>p.amplitude)),medianFraction=med(out.map(p=>p.carrierFraction)),rms=Math.sqrt(energy/(n*blocks)),clippedFraction=clipped/(n*blocks);
- const status=medianAmplitude<.0001||medianFraction<.05?"carrier-not-established":clippedFraction>.01?"clipping":"carrier-observed";
- return {schema:"scanit.acoustic.carrier.v1",sampleRate,carrierHz,windowSamples:n,frameRate:sampleRate/n,duration:samples.length/sampleRate,status,medianAmplitude,medianFraction,rms,clippedFraction,frames:out,scope:"Carrier observation only; not Doppler velocity, blood flow or clinical data."};
-}
-
-
-function diagnosticPlan(fs){
- if(!Number.isFinite(fs)||fs<44100||fs>96000)throw Error("Samplingsfrekvens 44,1–96 kHz krävs");
- return [{hz:1000,gain:.02,code:[1,0,1,1,0,0,1]},{hz:3000,gain:.02,code:[1,1,0,0,1,0,1]},{hz:14000,gain:.005,code:[1,0,0,1,1,0,1]},{hz:14000,gain:.005,code:[1,1,0,1,0,0,1]}].map((r,i)=>({...r,block:i+1,start:.35+i*1.12,chip:.12}));
-}
-function makeDiagnostic(fs){
- const out=new Float32Array(Math.round(fs*5));
- for(const r of diagnosticPlan(fs))for(let j=0;j<r.code.length;j++){if(!r.code[j])continue;const a=Math.round((r.start+j*r.chip)*fs),b=Math.round((r.start+(j+1)*r.chip)*fs);for(let i=a;i<b;i++){const t=(i-a)/fs,w=Math.min(1,t/.012,(b-i)/fs/.012);out[i]=r.gain*w*Math.sin(2*Math.PI*r.hz*t);}}
- return out;
-}
-function analyzeDiagnostic(data,fs){
- const plan=diagnosticPlan(fs),n=Math.round(fs*.03),hop=Math.round(fs*.01),win=Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1))),sum=win.reduce((a,b)=>a+b,0);
- if(data.length<fs*5||data.length>fs*6.1)throw Error("Ogiltig testlängd");
- let clips=0,energy=0,zeros=0;for(const x of data){if(!Number.isFinite(x))throw Error("Ogiltigt sampel");clips+=Math.abs(x)>=.999?1:0;zeros+=x===0?1:0;energy+=x*x;}
- const median=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:0;};
- const db=(a,b)=>Math.max(-120,Math.min(120,20*Math.log10(Math.max(a,1e-12)/Math.max(b,1e-12))));
- const correlation=(a,b)=>{const ma=a.reduce((x,y)=>x+y,0)/a.length,mb=b.reduce((x,y)=>x+y,0)/b.length;let xy=0,xx=0,yy=0;for(let i=0;i<a.length;i++){const x=a[i]-ma,y=b[i]-mb;xy+=x*y;xx+=x*x;yy+=y*y;}return xy/Math.sqrt(Math.max(1e-40,xx*yy));};
- const byHz=new Map();
- for(const hz of new Set(plan.map(r=>r.hz))){
- const refs=[hz,hz-200,hz+200].map(h=>({c:Float64Array.from(win,(v,i)=>v*Math.cos(2*Math.PI*h*i/fs)),s:Float64Array.from(win,(v,i)=>v*Math.sin(2*Math.PI*h*i/fs))}));
- const frames=[];for(let off=0;off+n<=data.length;off+=hop){const amps=refs.map(ref=>{let a=0,b=0;for(let i=0;i<n;i++){a+=data[off+i]*ref.c[i];b+=data[off+i]*ref.s[i];}return 2*Math.hypot(a,b)/sum;});frames.push({t:(off+n/2)/fs,a:amps[0],local:Math.max(amps[1],amps[2])});}byHz.set(hz,frames);
- }
- function measure(r,lag){
- const frames=byHz.get(r.hz),groups=r.code.map((_,j)=>frames.filter(f=>f.t>=r.start+j*r.chip+lag+.035&&f.t<=r.start+(j+1)*r.chip+lag-.035));
- const amps=groups.map(g=>median(g.map(f=>f.a))),locals=groups.map(g=>median(g.map(f=>f.local)));
- const on=amps.filter((_,j)=>r.code[j]),off=amps.filter((_,j)=>!r.code[j]),amp=median(on),background=median(off),chipDb=amps.map(a=>db(a,background)),localChipDb=amps.map((a,j)=>db(a,locals[j]));
- const repeatCount=r.code.filter((v,j)=>v&&chipDb[j]>=10&&localChipDb[j]>=10&&amps[j]>=1e-7&&groups[j].length>=3).length;
- const envelopeCorrelation=correlation(amps,r.code),contrastDb=db(amp,background),localDb=median(localChipDb.filter((_,j)=>r.code[j]));
- const detected=repeatCount===4&&envelopeCorrelation>=.75&&clips/data.length<=.005&&groups.every(g=>g.length>=3);
- return {hz:r.hz,block:r.block,amp,background,contrastDb,localDb,repeatCount,envelopeCorrelation,chipDb,localChipDb,detected};
- }
- const lags=Array.from({length:61},(_,i)=>(i-15)*.01);
- const refs=lags.map(lag=>{const rows=plan.slice(0,2).map(r=>measure(r,lag));return {lag,rows,passed:rows.filter(r=>r.detected).length,score:rows.reduce((v,r)=>v+r.envelopeCorrelation,0)};}).sort((a,b)=>b.passed-a.passed||b.score-a.score);
- const ref=refs[0],referencePassed=ref.passed>0,rows=ref.rows.slice();
- for(const r of plan.slice(2)){if(referencePassed)rows.push(measure(r,ref.lag));else{const best=lags.map(lag=>({lag,row:measure(r,lag)})).sort((a,b)=>b.row.repeatCount-a.row.repeatCount||b.row.envelopeCorrelation-a.row.envelopeCorrelation)[0];rows.push({...best.row,exploratoryLagMs:Math.round(best.lag*1000),detected:false});}}
- // Check a separate 14 kHz window where only the lower-frequency reference is transmitted.
- const sham={hz:14000,block:0,start:plan[0].start,chip:plan[0].chip,code:plan[0].code},shamRow=measure(sham,ref.lag);
- const shamPassed=!shamRow.detected,highPassed=referencePassed&&shamPassed&&rows.slice(2).every(r=>r.detected);
- return {schema:"scanit.acoustic.diagnostic.v1",sampleRate:fs,duration:data.length/fs,mode:"diagnostic",status:clips/data.length>.005?"clipping":!referencePassed?"reference-not-established":!shamPassed?"control-failed":highPassed?"diagnostic-response-observed":"reference-only",referencePassed,referenceCount:ref.passed,alignmentMs:referencePassed?Math.round(ref.lag*1000):null,bestHz:highPassed?14000:null,shamPassed,shamCorrelation:shamRow.envelopeCorrelation,shamRepeatCount:shamRow.repeatCount,rows,rms:Math.sqrt(energy/data.length),clippedFraction:clips/data.length,zeroFraction:zeros/data.length,anatomicalImaging:false,scope:"Coded tone-envelope correlation with four on chips and three silent chips per block; reference and cross-band control. Experimental, no isolated echo or calibrated SPL."};
-}
-function diagnosticMini(r){
- const n=x=>Number.isFinite(x)?Math.round(x):"-";
- return "ScanIt 1.3 diagnostic\nHz,block,on/off dB,local dB,repeats,ok\n"+r.rows.map(x=>[x.hz,x.block,n(x.contrastDb),n(x.localDb),x.repeatCount+"/4",x.detected?"Y":"N"].join(",")).join("\n")+"\nref="+r.referenceCount+"/2;lag="+(r.alignmentMs??"-")+";best="+(r.bestHz??"-")+";ctrl="+(r.shamPassed?"Y":"N")+";route="+(r.outputRoute??"-")+";heard="+(r.heardReference??"unknown")+";fs="+r.sampleRate+";clip="+Number(r.clippedFraction.toPrecision(2));
-}
-function pulsePlan(fs){
- if(!Number.isFinite(fs)||fs<44100||fs>96000)throw Error("Samplingsfrekvens 44,1–96 kHz krävs");
- return [1000,12000,14000,16000].map((hz,i)=>({hz,pulses:[.32,.59,.94].map(t=>({start:t+i*1.04,end:t+i*1.04+.13}))}));
-}
-function makePulseTest(fs){
- const out=new Float32Array(Math.round(fs*5));
- for(const row of pulsePlan(fs))for(const p of row.pulses){const a=Math.round(p.start*fs),b=Math.round(p.end*fs);for(let i=a;i<b;i++){const t=(i-a)/fs,w=Math.min(1,t/.015,(b-i)/fs/.015);out[i]=.005*w*Math.sin(2*Math.PI*row.hz*t);}}
- return out;
-}
-function analyzePulseTest(data,fs){
- const plan=pulsePlan(fs),n=Math.round(fs*.04),hop=Math.round(fs*.01),win=Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1))),sum=win.reduce((a,b)=>a+b,0);
- if(data.length<fs*5||data.length>fs*6.1)throw Error("Ogiltig testlängd");
- let clips=0,energy=0,zeros=0;for(const x of data){if(!Number.isFinite(x))throw Error("Ogiltigt sampel");clips+=Math.abs(x)>=.999?1:0;zeros+=x===0?1:0;energy+=x*x;}
- const median=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:0;};
- const db=(a,b)=>Math.max(-120,Math.min(120,20*Math.log10(Math.max(a,1e-12)/Math.max(b,1e-12))));
- const bands=plan.map(p=>{
- const refs=[p.hz,p.hz-150,p.hz+150].map(hz=>({c:Float64Array.from(win,(v,i)=>v*Math.cos(2*Math.PI*hz*i/fs)),s:Float64Array.from(win,(v,i)=>v*Math.sin(2*Math.PI*hz*i/fs))}));
- const frames=[];for(let off=0;off+n<=data.length;off+=hop){const amps=refs.map(ref=>{let a=0,b=0;for(let i=0;i<n;i++){a+=data[off+i]*ref.c[i];b+=data[off+i]*ref.s[i];}return 2*Math.hypot(a,b)/sum;});frames.push({t:(off+n/2)/fs,a:amps[0],local:Math.max(amps[1],amps[2])});}return {...p,frames};
- });
- function measure(row,lag){
- const p=row.pulses,frames=row.frames;
- const on=p.map(q=>frames.filter(x=>x.t>=q.start+lag+.035&&x.t<=q.end+lag-.035));
- const off=frames.filter(x=>!p.some(q=>x.t>=q.start+lag-.05&&x.t<=q.end+lag+.05)&&x.t>=p[0].start+lag-.25&&x.t<=p[2].end+lag+.24);
- const background=median(off.map(x=>x.a)),amps=on.map(g=>median(g.map(x=>x.a))),locals=on.map(g=>median(g.map(x=>x.local)));
- const pulseDb=amps.map(a=>db(a,background)),localPulseDb=amps.map((a,i)=>db(a,locals[i])),amp=median(amps),contrastDb=median(pulseDb),localDb=median(localPulseDb);
- const repeatCount=pulseDb.filter((v,i)=>v>=10&&localPulseDb[i]>=10&&amps[i]>=1e-7&&on[i].length>=3).length;
- return {hz:row.hz,amp,background,contrastDb,localDb,pulseDb,localPulseDb,repeatCount,detected:repeatCount===3&&clips/data.length<=.005};
- }
- function envelopeScore(row,lag){
- const frames=row.frames.filter(x=>x.t>=Math.max(.02,row.pulses[0].start-.22)&&x.t<=row.pulses[2].end+.65);
- let sx=0,sy=0,sxx=0,syy=0,sxy=0;for(const f of frames){const x=f.a,y=row.pulses.some(p=>f.t>=p.start+lag&&f.t<=p.end+lag)?1:0;sx+=x;sy+=y;sxx+=x*x;syy+=y*y;sxy+=x*y;}
- const k=frames.length;return (k*sxy-sx*sy)/Math.sqrt(Math.max(1e-30,(k*sxx-sx*sx)*(k*syy-sy*sy)));
- }
- const lags=Array.from({length:56},(_,i)=>(i-15)*.01);
- const candidates=row=>lags.map(lag=>({lag,row:measure(row,lag),score:envelopeScore(row,lag)})).sort((a,b)=>b.row.repeatCount-a.row.repeatCount||b.score-a.score);
- const ref=candidates(bands[0])[0],referencePassed=ref.row.detected&&ref.score>=.6;
- const rows=bands.map((row,i)=>{
-  if(i===0)return {...ref.row,detected:referencePassed,envelopeCorrelation:ref.score};
-  if(referencePassed){const m=measure(row,ref.lag),score=envelopeScore(row,ref.lag);return {...m,envelopeCorrelation:score,detected:m.detected&&score>=.6};}
-  const best=candidates(row)[0];return {...best.row,envelopeCorrelation:best.score,exploratoryLagMs:Math.round(best.lag*1000),detected:false};
- });
- const eligible=rows.slice(1).filter(r=>r.detected).sort((a,b)=>Math.min(b.contrastDb,b.localDb)-Math.min(a.contrastDb,a.localDb));
- return {schema:"scanit.acoustic.pulse.v1",sampleRate:fs,duration:data.length/fs,mode:"pulse",status:clips/data.length>.005?"clipping":!referencePassed?"reference-not-established":eligible.length?"pulse-response-observed":"reference-only",referencePassed,alignmentMs:referencePassed?Math.round(ref.lag*1000):null,bestHz:eligible[0]?.hz??null,rows,rms:Math.sqrt(energy/data.length),clippedFraction:clips/data.length,zeroFraction:zeros/data.length,anatomicalImaging:false,scope:"Repeated tone envelope screening with reference alignment; not isolated echoes or calibrated acoustic pressure. Thresholds experimental."};
-}
-function pulseMini(r){
- const n=v=>Number.isFinite(v)?Math.round(v):"-";
- return "ScanIt 1.3 pulse\nHz,on/off dB,local dB,repeats,ok\n"+r.rows.map(x=>[x.hz,n(x.contrastDb),n(x.localDb),x.repeatCount+"/3",x.detected?"Y":"N"].join(",")).join("\n")+"\nref="+(r.referencePassed?"Y":"N")+";lagMs="+(r.alignmentMs??"-")+";best="+(r.bestHz??"-")+";fs="+r.sampleRate+";zero="+Number(r.zeroFraction.toPrecision(2))+";clip="+Number(r.clippedFraction.toPrecision(2));
-}
-function sweepPlan(fs){
- if(!Number.isFinite(fs)||fs<44100||fs>96000)throw Error("Samplingsfrekvens 44,1–96 kHz krävs");
- return [3000,12000,14000,16000,17000,18000,19000,20000,21000,22000].filter(hz=>hz+300<fs/2).map((hz,i)=>({hz,start:.4+i*.43,end:.4+i*.43+.28}));
-}
-function makeSweep(fs){
- const out=new Float32Array(Math.round(fs*5)),fade=.025;
- for(const p of sweepPlan(fs)){const a=Math.round(p.start*fs),b=Math.round(p.end*fs);for(let i=a;i<b;i++){const t=(i-a)/fs,w=Math.min(1,t/fade,(b-i)/fs/fade);out[i]=.005*w*Math.sin(2*Math.PI*p.hz*t);}}
- return out;
-}
-function analyzeSweep(data,fs){
- const plan=sweepPlan(fs),n=Math.round(fs*.04),hop=Math.round(fs*.02),w=Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1))),sum=w.reduce((a,b)=>a+b,0);
- if(data.length<fs*5||data.length>fs*6.1)throw Error("Ogiltig kalibreringslängd");
- let clips=0,energy=0;for(const x of data){if(!Number.isFinite(x))throw Error("Ogiltigt sampel");clips+=Math.abs(x)>=.999?1:0;energy+=x*x;}
- const median=a=>{const b=a.slice().sort((x,y)=>x-y);return b.length?b[Math.floor(b.length/2)]:0;};
- const db=(a,b)=>Math.max(-120,Math.min(120,20*Math.log10(Math.max(a,1e-12)/Math.max(b,1e-12))));
- const rows=plan.map(p=>{
-  const refs=[p.hz,p.hz-150,p.hz+150].map(hz=>({c:Float64Array.from(w,(v,i)=>v*Math.cos(2*Math.PI*hz*i/fs)),s:Float64Array.from(w,(v,i)=>v*Math.sin(2*Math.PI*hz*i/fs))}));
-  const frames=[];
-  for(let off=0;off+n<=data.length;off+=hop){const t=(off+n/2)/fs;const amps=refs.map(ref=>{let a=0,b=0;for(let i=0;i<n;i++){a+=data[off+i]*ref.c[i];b+=data[off+i]*ref.s[i];}return 2*Math.hypot(a,b)/sum;});frames.push({t,a:amps[0],local:Math.max(amps[1],amps[2])});}
-  const on=frames.filter(x=>x.t>=p.start-.12&&x.t<=p.end+.28),off=frames.filter(x=>x.t<p.start-.24||x.t>p.end+.4);
-  let best=null;for(let i=1;i<on.length-1;i++){const group=on.slice(i-1,i+2),a=median(group.map(x=>x.a));if(!best||a>best.a)best={a,local:median(group.map(x=>x.local)),t:on[i].t};}
-  const amp=best?.a??0,background=median(off.map(x=>x.a)),contrastDb=db(amp,background),localDb=db(amp,best?.local??0);
-  const detected=clips/data.length<=.005&&amp>=1e-5&&contrastDb>=10&&localDb>=10;
-  return {hz:p.hz,amp,background,contrastDb,localDb,detected,peakTime:best?.t??null};
- });
- const eligible=rows.filter(x=>x.detected).sort((a,b)=>Math.min(b.contrastDb,b.localDb)-Math.min(a.contrastDb,a.localDb)||b.amp-a.amp);
- return {schema:"scanit.acoustic.sweep.v1",sampleRate:fs,duration:data.length/fs,mode:"sweep",status:clips/data.length>.005?"clipping":eligible.length?"frequency-response-observed":"frequency-response-not-established",bestHz:eligible[0]?.hz??null,rows,rms:Math.sqrt(energy/data.length),clippedFraction:clips/data.length,anatomicalImaging:false,scope:"Relative microphone response to timed low-level tones. Screening thresholds are experimental. Direct coupling, playback leakage and reflections are not separated. No calibrated SPL."};
-}
-function sweepMini(r){
- const n=v=>Number.isFinite(v)?Math.round(v):"-";
- const head="ScanIt 1.3 sweep\nHz,on/off dB,local dB,ok\n";
- return head+r.rows.map(x=>[x.hz,n(x.contrastDb),n(x.localDb),x.detected?"Y":"N"].join(",")).join("\n")+"\nbest="+(r.bestHz??"-")+";fs="+r.sampleRate+";clip="+Number(r.clippedFraction.toPrecision(2))+";EC="+(r.trackSettings?.echoCancellation===false?"0":r.trackSettings?.echoCancellation===true?"1":"?");
-}
-function makeCarrier(fs,seconds=5){
- if(!Number.isFinite(fs)||fs<44100||fs>96000)throw Error("Samplingsfrekvens 44,1–96 kHz krävs");
- const n=Math.round(fs*seconds),out=new Float32Array(n),fade=Math.round(fs*.05);
- for(let i=0;i<n;i++)out[i]=.005*Math.min(1,i/fade,(n-1-i)/fade)*Math.sin(2*Math.PI*21000*i/fs);
- return out;
-}
-function carrierResult(raw,fs,source,mode){
- const r=analyzeCarrier(raw,fs);
- const frames=r.frames.map(p=>({...p,phaseStepHz:p.delta*r.frameRate/(2*Math.PI)}));
- return {...r,frames,source,mode,rawCoherentRF:false,anatomicalImaging:false,scope:"21 kHz carrier observation and frame-to-frame phase changes. Not blood-flow velocity, isolated echoes or anatomy."};
-}
-function spectrum(data,fs){
- const n=4096,hop=n/2;if(data.length<n)return null;
- const bands=[[0,500],[500,2000],[2000,8000],[8000,16000],[16000,20000],[20000,22000],[22000,fs/2+1]],p=new Float64Array(n/2+1),w=Float64Array.from({length:n},(_,i)=>.5-.5*Math.cos(2*Math.PI*i/(n-1)));let frames=0;
- for(let a=0;a+n<=data.length;a+=hop){const r=new Float64Array(n),im=new Float64Array(n);let mean=0;for(let i=0;i<n;i++)mean+=data[a+i]/n;for(let i=0;i<n;i++)r[i]=(data[a+i]-mean)*w[i];fft(r,im);for(let i=0;i<p.length;i++)p[i]+=(r[i]*r[i]+im[i]*im[i])*(i===0||i===n/2?1:2);frames++}
- const total=p.reduce((a,b)=>a+b,0),binHz=fs/n,k=Math.round(21000/binHz),near=[];for(let i=1;i<p.length;i++)if(Math.abs(i*binHz-21000)<300&&Math.abs(i*binHz-21000)>35)near.push(p[i]);near.sort((a,b)=>a-b);const noise=near[Math.floor(near.length/2)]||0;
- return {method:"Welch-style Hann window, 50% overlap, mean removed, relative bin energy",binHz,segments:frames,bands:bands.filter(([a,b])=>b>a&&a<fs/2).map(([a,b])=>{let e=0;for(let i=0;i<p.length;i++)if(i*binHz>=a&&i*binHz<b)e+=p[i];return {fromHz:a,toHz:Math.min(b,fs/2),percent:total?100*e/total:0}}),carrierBinAboveLocalMedianDb:noise>0&&p[k]>0?10*Math.log10(p[k]/noise):null,scope:"Relative recorded spectrum; not calibrated SPL or proof of acoustic transmission."};
-}
-const alphabet="ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-function float32Base64(samples){const bytes=new Uint8Array(samples.length*4),d=new DataView(bytes.buffer);for(let i=0;i<samples.length;i++){if(!Number.isFinite(samples[i]))throw Error("Ogiltigt sampel");d.setFloat32(i*4,samples[i],true)}const out=[];let chunk="";for(let i=0;i<bytes.length;i+=3){const a=bytes[i],b=bytes[i+1]||0,c=bytes[i+2]||0;chunk+=alphabet[a>>2]+alphabet[((a&3)<<4)|(b>>4)]+(i+1<bytes.length?alphabet[((b&15)<<2)|(c>>6)]:"=")+(i+2<bytes.length?alphabet[c&63]:"=");if(chunk.length>=16384){out.push(chunk);chunk=""}}out.push(chunk);return out.join("")}
-function captureRecord(analysis,samples,fs){return {analysis,rawAudio:{encoding:"base64",sampleFormat:"float32-le",channels:1,sampleRate:fs,sampleCount:samples.length,byteLength:samples.length*4,data:float32Base64(samples)}}}
-function buildBundle(records,controls,targets,comparison){return {schema:"scanit.acoustic.bundle.v1",appVersion:"1.3",exportedAt:new Date().toISOString(),captures:records,comparison:{controlIds:controls.map(x=>x.captureId),targetIds:targets.map(x=>x.captureId),result:comparison},scope:"Research-only recorded audio and analysis. No medical or anatomical conclusions."}}
-const $=id=>document.getElementById(id);let session=null,last=null,raw=null,rate=0,records=[];const start=$("start"),stop=$("stop"),status=$("status");function refreshStart(){$("outputRoute").disabled=!!session||$("mode").value!=="diagnostic";$("speakerTest").disabled=!!session||speakerBusy||!$("ok").checked;start.disabled=speakerBusy||!!session||records.length>=12||($("mode").value!=="passive"&&!$("ok").checked);$("mode").disabled=!!session;$("import").disabled=!!session||records.length>=12; $("clearAll").disabled=!!session||!records.length; $("bundle").disabled=$("copyAll").disabled=$("copyLatest").disabled=!records.length}$("ok").onchange=refreshStart;$("mode").onchange=refreshStart;refreshStart();
-function download(name,blob){const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000)}
-function wav(data,fs){const b=new ArrayBuffer(44+data.length*2),d=new DataView(b);const s=(o,v)=>{for(let k=0;k<v.length;k++)d.setUint8(o+k,v.charCodeAt(k))};s(0,"RIFF");d.setUint32(4,b.byteLength-8,true);s(8,"WAVE");s(12,"fmt ");d.setUint32(16,16,true);d.setUint16(20,1,true);d.setUint16(22,1,true);d.setUint32(24,fs,true);d.setUint32(28,fs*2,true);d.setUint16(32,2,true);d.setUint16(34,16,true);s(36,"data");d.setUint32(40,data.length*2,true);for(let k=0;k<data.length;k++)d.setInt16(44+k*2,Math.round(Math.max(-1,Math.min(1,data[k]))*32767),true);return new Blob([b],{type:"audio/wav"})}
-$("json").onclick=()=>last&&download("scanit-acoustic-bench.json",new Blob([JSON.stringify(last)],{type:"application/json"}));$("wav").onclick=()=>raw&&download("scanit-acoustic-bench.wav",wav(raw,rate));
-function drawCarrier(result){const c=$("plot"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);$("plotLabel").textContent="Tid (0–"+result.duration.toFixed(1)+" s). Turkos: amplitud. Orange: fassteg i Hz (ej blodflödeshastighet).";for(const [key,color,mid] of [["amplitude","#8ad9ce",.48],["phaseStepHz","#e8ae68",.75]]){const a=result.frames.map(x=>x[key]);const m=Math.max(1e-8,...a.map(Math.abs));g.strokeStyle=color;g.beginPath();for(let x=0;x<c.width;x++){const i=Math.min(a.length-1,Math.floor(x*a.length/c.width));const y=c.height*mid-c.height*.20*a[i]/m;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}function draw(result){$("plotLabel").textContent="Relativ tidsfördröjning. Turkos: genomsnittlig respons. Orange: variation." ;const c=$("plot"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);const m=Math.max(...result.mean,...result.variation,1e-8);for(const [arr,color] of [[result.mean,"#8ad9ce"],[result.variation,"#e8ae68"]]){g.strokeStyle=color;g.beginPath();for(let x=0;x<c.width;x++){const a=Math.floor(x*arr.length/c.width),b=Math.max(a+1,Math.floor((x+1)*arr.length/c.width));let v=0;for(let j=a;j<b;j++)v=Math.max(v,arr[j]);const y=c.height-8-(c.height-16)*v/m;x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}}
-async function release(s){clearTimeout(s.timer);clearTimeout(s.armTimer);if(s.media){try{s.media.pause();s.media.removeAttribute("src");s.media.load()}catch{}}if(s.mediaUrl)URL.revokeObjectURL(s.mediaUrl);$("playMedia").hidden=true;$("playMedia").disabled=true;for(const node of [s.player,s.processor,s.source,s.silent])try{node?.disconnect()}catch{}try{s.player?.stop()}catch{}if(s.processor)s.processor.onaudioprocess=null;s.stream?.getTracks().forEach(t=>t.stop());if(s.ctx)try{await s.ctx.close()}catch{}if(navigator.audioSession)try{navigator.audioSession.type="auto"}catch{}}
-function finish(s,completed,reason){if(session!==s||s.finished)return;s.finished=true;session=null;void release(s);refreshStart();stop.disabled=true;if(!completed){status.textContent=reason;return}try{const size=s.blocks.reduce((v,b)=>v+b.length,0);if(size<s.fs*5)throw Error("För få ljudsampel");raw=new Float32Array(size);let offset=0;for(const b of s.blocks){raw.set(b,offset);offset+=b.length}rate=s.fs;last=s.mode==="diagnostic"?{...analyzeDiagnostic(raw,rate),timestamp:new Date().toISOString(),trackSettings:s.settings,signal:{tones:diagnosticPlan(rate),referenceGain:.02,highFrequencyGain:.005},source:"live-browser-microphone",heardReference:"unknown",speakerOnlyHeard:speakerObservation,playbackEnded:s.playbackEnded===true,audioSessionType:s.audioSessionType,firstBlockPlaybackOffsetMs:s.firstBlockPlaybackOffsetMs,outputRoute:s.outputRoute,mediaPlayResolved:s.mediaPlayResolved===true,mediaStartedMs:s.mediaStartedMs}:s.mode==="pulse"?{...analyzePulseTest(raw,rate),timestamp:new Date().toISOString(),trackSettings:s.settings,signal:{tones:pulsePlan(rate),digitalGain:.005},source:"live-browser-microphone"}:s.mode==="sweep"?{...analyzeSweep(raw,rate),timestamp:new Date().toISOString(),trackSettings:s.settings,signal:{tones:sweepPlan(rate),digitalGain:.005},source:"live-browser-microphone"}:s.mode==="chirp"?{...analyze(raw,rate),timestamp:new Date().toISOString(),captureId:crypto.randomUUID(),trackSettings:s.settings,signal:{startHz:16000,endHz:20000,durationMs:20,periodMs:125,digitalGain:.005},source:"live-browser-microphone",physicalTargetUnverified:true,mode:s.mode}:{...carrierResult(raw,rate,"live-browser-microphone",s.mode),timestamp:new Date().toISOString(),trackSettings:s.settings,signal:s.mode==="carrier"?{carrierHz:21000,digitalGain:.005,durationSeconds:5}:null};saveCapture();renderResult(last);$("json").disabled=false;$("wav").disabled=false;$("copy").disabled=false;refreshComparison();status.textContent="Inspelning klar. Respons är inte bevis på ett separat eko."}catch(e){raw=null;last=null;status.textContent=e.message}}
-start.onclick=async()=>{if(speakerBusy||session||records.length>=12||($("mode").value!=="passive"&&!$("ok").checked))return;importToken++;last=null;raw=null;$("copy").disabled=true;$("summary").hidden=true;refreshComparison();$("json").disabled=$("wav").disabled=true;$("report").textContent="Ingen mätning.";$("miniPreview").hidden=true;$("miniPreview").value="";const canvas=$("plot");canvas.getContext("2d").clearRect(0,0,canvas.width,canvas.height);const s={blocks:[],finished:false,mode:$("mode").value,outputRoute:$("outputRoute").value,recording:false};session=s;refreshStart();stop.disabled=false;status.textContent="Begär mikrofonbehörighet…";try{if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia)throw Error("HTTPS och mikrofonbehörighet krävs");const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error("Web Audio saknas");s.ctx=new Audio();if(navigator.audioSession)try{navigator.audioSession.type="auto"}catch{}await s.ctx.resume();if(session!==s){await release(s);return}s.stream=await navigator.mediaDevices.getUserMedia({video:false,audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1}});if(session!==s){await release(s);return}if(navigator.audioSession&&s.mode!=="passive")try{navigator.audioSession.type="play-and-record"}catch{}if(s.ctx.state!=="running")await s.ctx.resume();if(session!==s){await release(s);return}const track=s.stream.getAudioTracks()[0];const reported=track.getSettings?.()||{};s.settings={sampleRate:reported.sampleRate,channelCount:reported.channelCount,echoCancellation:reported.echoCancellation,noiseSuppression:reported.noiseSuppression,autoGainControl:reported.autoGainControl};track.onended=()=>finish(s,false,"Mikrofonen avbröts");s.fs=s.ctx.sampleRate;const q=probe(s.fs);s.source=s.ctx.createMediaStreamSource(s.stream);s.processor=s.ctx.createScriptProcessor(2048,1,1);s.silent=s.ctx.createGain();s.silent.gain.value=0;s.source.connect(s.processor);s.processor.connect(s.silent);s.silent.connect(s.ctx.destination);s.processor.onaudioprocess=e=>{if(session===s&&s.recording&&s.blocks.length*2048<s.fs*6){if(!s.blocks.length&&Number.isFinite(e.playbackTime)&&Number.isFinite(s.playbackStart))s.firstBlockPlaybackOffsetMs=(e.playbackTime-s.playbackStart)*1000;s.blocks.push(new Float32Array(e.inputBuffer.getChannelData(0)));}e.outputBuffer.getChannelData(0).fill(0)};if(s.mode==="diagnostic"&&s.outputRoute==="media"){s.mediaUrl=URL.createObjectURL(wav(makeDiagnostic(s.fs),s.fs));s.media=document.createElement("audio");s.media.src=s.mediaUrl;s.media.preload="auto";s.media.onended=()=>{if(session===s)s.playbackEnded=true;};s.media.onerror=()=>{if(session===s)finish(s,false,"Ljudspelaren kunde inte spela WAV-filen.");};$("playMedia").hidden=false;$("playMedia").disabled=false;s.armTimer=setTimeout(()=>finish(s,false,"Mikrofonen stängdes efter 30 s utan teststart."),30000);status.textContent="Mikrofon aktiv. Tryck på Spela testet.";return;}s.recording=true;if(s.mode!=="passive"){const samples=s.mode==="diagnostic"?makeDiagnostic(s.fs):s.mode==="pulse"?makePulseTest(s.fs):s.mode==="sweep"?makeSweep(s.fs):s.mode==="carrier"?makeCarrier(s.fs):null;const audio=s.ctx.createBuffer(1,samples?samples.length:q.period*40,s.fs),out=audio.getChannelData(0);if(samples)out.set(samples);else for(let j=0;j<40;j++)for(let k=0;k<q.samples.length;k++)out[j*q.period+k]=q.samples[k]*.005;s.player=s.ctx.createBufferSource();s.player.buffer=audio;s.player.connect(s.ctx.destination);s.player.onended=()=>{if(session===s)s.playbackEnded=true;};s.playbackStart=s.ctx.currentTime+.1;s.audioSessionType=navigator.audioSession?.type??"unsupported";s.player.start(s.playbackStart)}s.ctx.onstatechange=()=>{if(session===s&&s.ctx.state!=="running")finish(s,false,"Ljudsessionen avbröts")};s.timer=setTimeout(()=>finish(s,true),5500);status.textContent="Spelar in… håll telefonen stilla."}catch(e){if(session===s)finish(s,false,e.message);else await release(s)}};
-$("playMedia").onclick=()=>{const s=session;if(!s||!s.media||s.recording)return;clearTimeout(s.armTimer);$("playMedia").disabled=true;s.recording=true;s.audioSessionType=navigator.audioSession?.type??"unsupported";s.mediaRequestedAt=performance.now();s.media.onplaying=()=>{if(session===s)s.mediaStartedMs=performance.now()-s.mediaRequestedAt;};s.ctx.onstatechange=()=>{if(session===s&&s.ctx.state!=="running")finish(s,false,"Ljudsessionen avbröts")};s.timer=setTimeout(()=>{if(s.playbackEnded)finish(s,true);else finish(s,false,"Ljudspelaren slutförde inte uppspelningen.");},5500);status.textContent="Spelar WAV via separat ljudspelare…";try{s.media.play().then(()=>{if(session===s)s.mediaPlayResolved=true;}).catch(e=>{if(session===s)finish(s,false,"Ljudspelaren blockerades: "+e.message);});}catch(e){finish(s,false,e.message);}};
-stop.onclick=()=>session&&finish(session,false,"Avbruten; ingen analys sparades.");document.addEventListener("visibilitychange",()=>{if(document.hidden&&session)finish(session,false,"Avbruten när sidan doldes.")});window.addEventListener("pagehide",()=>{if(session)finish(session,false,"Sidan stängdes.")});
-
-let controls=[],targets=[],comparison=null;
-function refreshComparison(){
- const used=last&&[...controls,...targets].some(r=>r.captureId===last.captureId);
- const available=last?.mode==="chirp"&&last?.status==="periodic-probe-observed"&&!used;
- $("control").disabled=!available||controls.length>=3||targets.length>0;
- $("target").disabled=!available||controls.length!==3||targets.length>=3;
- $("control").textContent="Lägg till senaste som kontroll ("+controls.length+"/3)";
- $("target").textContent="Lägg till senaste som föremål ("+targets.length+"/3)";
-}
-function updateComparison(){
- refreshComparison();const c=$("diffPlot"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);
- comparison=null;$("diffExport").disabled=true;
- $("diffReport").textContent=controls.length+" av 3 kontroller · "+targets.length+" av 3 föremålsmätningar";
- if(controls.length!==3||targets.length!==3)return;
- comparison=compareBench(controls,targets);$("diffExport").disabled=false;
- const labels={"repeatable-response-change":"Reproducerbar skillnad i respons (inte verifierat eko)","no-repeatable-change-established":"Ingen reproducerbar skillnad etablerad","insufficient-evidence":"Otillräckligt underlag"};
- $("diffReport").textContent=labels[comparison.status]+(comparison.reason?"\n"+comparison.reason:"")+(comparison.candidate?"\nRelativ tidsfördröjning: "+comparison.candidate.relativeLagMs.toFixed(2)+" ms":"");
- if(!comparison.baseline)return;
- for(const [a,color] of [[comparison.baseline,"#8ad9ce"],[comparison.target,"#e8ae68"]]){g.strokeStyle=color;g.beginPath();for(let x=0;x<c.width;x++){const i=Math.min(a.length-1,Math.floor(x*a.length/c.width)),y=c.height-8-(c.height-16)*Math.min(1,a[i]);x?g.lineTo(x,y):g.moveTo(x,y)}g.stroke()}
-}
-$("control").onclick=()=>{if(!$("control").disabled&&last){controls.push(last);updateComparison()}};
-$("target").onclick=()=>{if(!$("target").disabled&&last){targets.push(last);updateComparison()}};
-$("reset").onclick=()=>{controls=[];targets=[];updateComparison()};
-$("diffExport").onclick=()=>comparison&&download("scanit-acoustic-differential.json",new Blob([JSON.stringify({result:comparison,controls,targets})],{type:"application/json"}));
-
-
-let importToken=0;
-function compact(result){
- const r=result||{},out={};
- const keys=["schema","captureId","timestamp","mode","source","sampleRate","carrierHz","windowSamples","frameRate","duration","periodSamples","status","medianAmplitude","medianFraction","rms","clippedFraction","peakLagSamples","peakToMedian","peakAmplitude","phaseInterpretationAllowed"];
- const scalar=v=>typeof v==="number"?(Number.isFinite(v)?Number(v.toPrecision(6)):null):typeof v==="boolean"?v:typeof v==="string"?v.slice(0,100):null;
- for(const k of keys)if(r[k]!=null)out[k]=scalar(r[k]);
- if(r.frames!=null)out.frameCount=scalar(Array.isArray(r.frames)?r.frames.length:r.frames);
- for(const [key,allowed] of [["trackSettings",["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"]],["signal",["carrierHz","startHz","endHz","durationMs","periodMs","digitalGain","durationSeconds"]]]){
-  if(r[key])out[key]=Object.fromEntries(allowed.filter(k=>r[key][k]!=null).map(k=>[k,scalar(r[key][k])]));
- }
- if(r.spectrum){const p=r.spectrum;out.spectrum={binHz:scalar(p.binHz),segments:scalar(p.segments),carrierBinAboveLocalMedianDb:scalar(p.carrierBinAboveLocalMedianDb),bandsHzPercent:(p.bands||[]).slice(0,7).map(b=>[scalar(b.fromHz),scalar(b.toHz),scalar(b.percent)])};}
- return out;
-}
-function tinyReport(items,session=false){
- if(!session&&items.length===1&&(items[0].analysis||items[0]).mode==="diagnostic"){const value=diagnosticMini(items[0].analysis||items[0]);if(value.length>500)throw Error("Rapporten överskrider kopieringsgränsen.");return value;}
- if(!session&&items.length===1&&(items[0].analysis||items[0]).mode==="pulse"){const value=pulseMini(items[0].analysis||items[0]);if(value.length>500)throw Error("Rapporten överskrider kopieringsgränsen.");return value;}
- if(!session&&items.length===1&&(items[0].analysis||items[0]).mode==="sweep"){const value=sweepMini(items[0].analysis||items[0]);if(value.length>500)throw Error("Rapporten överskrider kopieringsgränsen.");return value;}
- const num=(v,n=2)=>Number.isFinite(v)?Number(v.toPrecision(n)).toString():"-";
- const code=s=>({"carrier-observed":"Y","carrier-not-established":"N","clipping":"C","periodic-probe-observed":"Y","probe-not-established":"N"})[s]||"?";
- const rows=items.slice(-12).map(x=>{
- const r=x.analysis||x;if(r.mode==="diagnostic")return ["D",r.bestHz??"-",r.bestHz?"Y":"N","-","-","-","-"].join(",");if(r.mode==="pulse")return ["U",r.bestHz??"-",r.bestHz?"Y":"N","-","-","-","-"].join(",");if(r.mode==="sweep")return ["S",r.bestHz??"-",r.bestHz?"Y":"N","-","-","-","-"].join(",");const mode=r.mode==="chirp"?"H":r.mode==="passive"?"P":r.mode==="replay"?"R":"T";
- return [mode,r.signal?.carrierHz??r.carrierHz??(mode==="H"?"16-20k":"-"),code(r.status),num(r.medianAmplitude??r.peakAmplitude),num(r.medianFraction??r.peakToMedian),num(r.spectrum?.carrierBinAboveLocalMedianDb),num(r.clippedFraction)].join(",");
- });
- let out="ScanIt 1.3 "+(session?"session":"latest")+"\nmode,Hz,ok,amp,frac/ratio,dB,clip\n"+rows.join("\n");
- if(!session&&items.length===1){const r=items[0].analysis||items[0];out+="\nfs="+num(r.sampleRate,6)+";s="+num(r.duration,3)+";rms="+num(r.rms,3)+";EC="+(r.trackSettings?.echoCancellation===false?"0":r.trackSettings?.echoCancellation===true?"1":"?");}
- if(out.length>500&&session){out="ScanIt 1.3 session\nmode,Hz,ok,amp,frac/ratio\n"+rows.map(row=>row.split(",").slice(0,5).join(",")).join("\n");}
- if(out.length>500)throw Error("Rapporten är för stor. Kopiera senaste mätningen eller spara filen.");
- return out;
-}
-function renderResult(result){if(result.mode==="diagnostic"){const c=$("plot"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);$("plotLabel").textContent="Referenser: "+result.referenceCount+"/2 · "+(result.bestHz?"14 kHz kandidat":"Ingen verifierad högfrekvent kandidat")+" · kontroll "+(result.shamPassed?"utan detektion":"underkänd");const w=(c.width-20)/result.rows.length;g.font="18px system-ui";result.rows.forEach((r,i)=>{const x=10+i*w,h=r.repeatCount*32;g.fillStyle=r.detected?"#8ad9ce":"#e8ae68";g.fillRect(x+8,155-h,w-16,h);g.fillText(r.hz/1000+" kHz",x+8,177);g.fillText(r.repeatCount+"/4",x+8,199)});$("report").textContent=diagnosticMini(result);return;}else if(result.mode==="pulse"){const c=$("plot"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);$("plotLabel").textContent="Referens: "+(result.referencePassed?"detekterad":"ej etablerad")+" · "+(result.bestHz?result.bestHz+" Hz kandidat":"ingen verifierad högfrekvent kandidat");const width=(c.width-20)/result.rows.length;g.font="18px system-ui";result.rows.forEach((r,i)=>{const x=10+i*width,h=r.repeatCount*44;g.fillStyle=r.detected?"#8ad9ce":"#e8ae68";g.fillRect(x+8,155-h,width-16,h);g.fillText(r.hz/1000+" kHz",x+8,177);g.fillText(r.repeatCount+"/3",x+8,199)});$("report").textContent=pulseMini(result);return;}else if(result.mode==="sweep"){const c=$("plot"),g=c.getContext("2d");g.clearRect(0,0,c.width,c.height);$("plotLabel").textContent="Frekvenstest: "+(result.bestHz?result.bestHz+" Hz har starkast detekterbar respons.":"Ingen frekvens etablerad.")+" Inte verifierade ekon.";const width=(c.width-20)/result.rows.length;g.font="13px system-ui";result.rows.forEach((r,i)=>{const x=10+i*width,h=Math.max(0,Math.min(130,r.contrastDb*3));g.fillStyle=r.detected?"#8ad9ce":"#e8ae68";g.fillRect(x+4,155-h,width-8,h);g.fillText((r.hz/1000)+"k",x+4,177);g.fillText(Math.round(r.contrastDb)+" dB",x+4,195)});$("report").textContent=sweepMini(result);return;}else if(result.mode==="chirp")draw(result);else if(result.status==="carrier-observed")drawCarrier(result);else{$("plot").getContext("2d").clearRect(0,0,$("plot").width,$("plot").height);$("plotLabel").textContent="Ingen etablerad 21 kHz-bärvåg. Fasgraf visas inte.";}$("report").textContent=JSON.stringify(compact(result),null,2)}
-async function copyMini(items,whole=false){let value;try{value=tinyReport(items,whole)}catch(e){status.textContent=e.message;return}const preview=$("miniPreview");preview.value=value;preview.hidden=false;try{await navigator.clipboard.writeText(value);status.textContent="Mini kopierad: "+value.length+" tecken."}catch{preview.focus();preview.select();status.textContent="Kopiera markerad minirapport manuellt ("+value.length+" tecken)."}}
-$("copy").onclick=()=>last&&copyMini([last]);
-$("copyLatest").onclick=()=>records.length&&copyMini([records[records.length-1]]);
-$("import").onchange=async()=>{if(session||records.length>=12)return;const token=++importToken;const f=$("import").files?.[0];$("import").value="";last=null;raw=null;refreshComparison();$("json").disabled=$("wav").disabled=$("copy").disabled=true;$("summary").hidden=true;$("report").textContent="Ingen mätning.";if(!f)return;try{if(f.size>2*1024*1024)throw Error("Max 2 MiB i denna session");const w=decodeWav(new Uint8Array(await f.arrayBuffer()));const result=carrierResult(w.samples,w.sampleRate,"local-import-unverified","replay");if(token!==importToken)return;last={...result,timestamp:new Date().toISOString(),sourceFile:f.name};raw=w.samples;rate=w.sampleRate;saveCapture();renderResult(last);$("json").disabled=$("wav").disabled=$("copy").disabled=false;status.textContent="Lokal inspelning analyserad."}catch(e){if(token===importToken)status.textContent=e.message}};
-
-function refreshBundle(){refreshStart();$("bundleInfo").textContent=records.length+"/12 mätningar i sessionen. "+(records.length===12?"Exportera och rensa innan nästa mätning.":"Spara alla innan du stänger sidan.")}
-function saveCapture(){if(records.length>=12)throw Error("Sessionen är full");last.captureId=last.captureId||crypto.randomUUID();last.spectrum=["sweep","pulse","diagnostic"].includes(last.mode)?null:spectrum(raw,rate);last.phaseInterpretationAllowed=last.mode!=="chirp"&&last.status==="carrier-observed";records.push(captureRecord(last,raw,rate));saveLocalTest(records[records.length-1]);$("bandReport").textContent=last.spectrum?last.spectrum.bands.map(b=>b.fromHz+"–"+b.toHz+" Hz: "+b.percent.toFixed(3)+" %").join("\n"):last.mode==="diagnostic"?"AUTO: kodade 1/3 kHz-referenser, två 14 kHz-block och kontroll.":last.mode==="pulse"?"AUTO: tre pulser per frekvens; gemensam tidsjustering från 1 kHz-referens.":last.mode==="sweep"?"AUTO: jämför tonernas respons med tysta intervall och närliggande frekvenser.":"Frekvensanalys saknas.";refreshBundle()}
-function bundleText(){return JSON.stringify(buildBundle(records,controls,targets,comparison))}
-function bundleDownload(){if(records.length)download("scanit-acoustic-session.json",new Blob([bundleText()],{type:"application/json"}))}
-$("bundle").onclick=bundleDownload;
-$("copyAll").onclick=()=>records.length&&copyMini(records,true);
-$("clearAll").onclick=()=>{if(session||!window.confirm("Rensa samtliga mätningar från minnet? Exportera först om du vill behålla dem."))return;importToken++;records=[];last=raw=null;controls=[];targets=[];comparison=null;$("json").disabled=$("wav").disabled=$("copy").disabled=true;$("summary").value="";$("summary").hidden=true;$("miniPreview").value="";$("miniPreview").hidden=true;$("report").textContent="Ingen mätning.";$("bandReport").textContent="Frekvensanalys: ingen mätning.";$("plotLabel").textContent="Ingen analys ännu.";$("plot").getContext("2d").clearRect(0,0,$("plot").width,$("plot").height);updateComparison();refreshBundle();status.textContent="Session rensad. Senaste lokala testfilen finns kvar."};
-function makeTestDocument(record){
- const a=record.analysis;
- if(!a||!["diagnostic","pulse","sweep","carrier","chirp"].includes(a.mode)||a.source!=="live-browser-microphone"||!/^[a-f0-9-]{36}$/i.test(a.captureId)||!Number.isFinite(Date.parse(a.timestamp)))throw Error("Endast aktiva tekniska bänktester får sparas.");
- const analysis={mode:a.mode,status:["diagnostic-response-observed","control-failed","pulse-response-observed","reference-only","reference-not-established","frequency-response-observed","frequency-response-not-established","carrier-observed","carrier-not-established","periodic-probe-observed","probe-not-established","clipping"].includes(a.status)?a.status:"unknown"};
- for(const k of ["sampleRate","duration","carrierHz","bestHz","medianAmplitude","medianFraction","rms","clippedFraction","peakLagSamples","peakToMedian","peakAmplitude","periodSamples","frameRate","windowSamples","alignmentMs","zeroFraction","referenceCount","shamCorrelation","shamRepeatCount","firstBlockPlaybackOffsetMs","mediaStartedMs"])if(Number.isFinite(a[k]))analysis[k]=a[k];
- if(typeof a.referencePassed==="boolean")analysis.referencePassed=a.referencePassed;
- for(const k of ["shamPassed","playbackEnded","mediaPlayResolved"])if(typeof a[k]==="boolean")analysis[k]=a[k];
- if(["unknown","yes","no","unsure"].includes(a.heardReference))analysis.heardReference=a.heardReference;
- if(["unknown","yes","no","unsure"].includes(a.speakerOnlyHeard))analysis.speakerOnlyHeard=a.speakerOnlyHeard;
- if(["auto","playback","play-and-record","record","ambient","transient","transient-solo","unsupported"].includes(a.audioSessionType))analysis.audioSessionType=a.audioSessionType;
- if(["media","webaudio"].includes(a.outputRoute))analysis.outputRoute=a.outputRoute;
- if(a.bestHz===null)analysis.bestHz=null;
- if(Array.isArray(a.rows))analysis.rows=a.rows.slice(0,20).map(r=>{const out={};for(const k of ["hz","amp","background","contrastDb","localDb","peakTime","repeatCount","exploratoryLagMs","envelopeCorrelation","block"])if(Number.isFinite(r[k]))out[k]=r[k];for(const k of ["pulseDb","localPulseDb"])if(Array.isArray(r[k]))out[k]=r[k].slice(0,3).filter(Number.isFinite);for(const k of ["chipDb","localChipDb"])if(Array.isArray(r[k]))out[k]=r[k].slice(0,7).filter(Number.isFinite);out.detected=r.detected===true;return out;});
- if(a.trackSettings){analysis.trackSettings={};for(const k of ["sampleRate","channelCount","echoCancellation","noiseSuppression","autoGainControl"])if(typeof a.trackSettings[k]==="boolean"||Number.isFinite(a.trackSettings[k]))analysis.trackSettings[k]=a.trackSettings[k];}
- if(a.signal){analysis.signal={};for(const k of ["carrierHz","startHz","endHz","durationMs","periodMs","digitalGain","durationSeconds","referenceGain","highFrequencyGain"])if(Number.isFinite(a.signal[k]))analysis.signal[k]=a.signal[k];}
- if(a.mode==="diagnostic"&&a.signal){analysis.signal.tones=diagnosticPlan(a.sampleRate);}
- if(a.spectrum){analysis.spectrum={};if(Number.isFinite(a.spectrum.carrierBinAboveLocalMedianDb))analysis.spectrum.carrierBinAboveLocalMedianDb=a.spectrum.carrierBinAboveLocalMedianDb;if(Array.isArray(a.spectrum.bands))analysis.spectrum.bands=a.spectrum.bands.slice(0,10).map(b=>Object.fromEntries(["fromHz","toHz","percent"].filter(k=>Number.isFinite(b[k])).map(k=>[k,b[k]])));}
- return {schema:"scanit.bench-test.v2",appVersion:"1.3",captureId:a.captureId,timestamp:new Date(a.timestamp).toISOString(),rawAudioIncluded:false,analysis};
-}
-const TEST_KEY="scanit.latest.bench.v2";
-let latestTest=null;
-
-var speakerContext=null,speakerBusy=false,speakerDone=false,speakerObservation="unknown";
-async function testSpeaker(){
- if(session||speakerBusy||!$("ok").checked)return;
- speakerBusy=true;speakerDone=false;speakerObservation="unknown";$("speakerHeard").value="unknown";$("speakerHeard").disabled=true;refreshStart();
- let ctx=null,timer=null;
- try{
- const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error("Web Audio saknas");
- ctx=new Audio();speakerContext=ctx;
- if(navigator.audioSession){try{navigator.audioSession.type="playback";}catch{}}
- await ctx.resume();if(ctx.state!=="running")throw Error("Ljudkontexten startade inte");
- const fs=ctx.sampleRate,data=ctx.createBuffer(1,Math.round(fs),fs),out=data.getChannelData(0);
- for(const t0 of [.10,.55]){const a=Math.round(fs*t0),b=a+Math.round(fs*.24);for(let i=a;i<b;i++){const t=(i-a)/fs,w=Math.min(1,t/.025,(b-i)/fs/.025);out[i]=.02*w*Math.sin(2*Math.PI*1000*t);}}
- const player=ctx.createBufferSource();player.buffer=data;player.connect(ctx.destination);
- $("speakerStatus").textContent="Spelar två korta toner… ingen mikrofon används.";
- await new Promise((resolve,reject)=>{player.onended=resolve;timer=setTimeout(()=>reject(Error("Uppspelningen bekräftades inte")),3000);player.start(ctx.currentTime+.05);});
- speakerDone=true;$("speakerStatus").textContent="Webbläsaren slutförde uppspelningen. Ange om du hörde tonerna.";
- }catch(e){$("speakerStatus").textContent="Uppspelning misslyckades: "+e.message;}
- finally{clearTimeout(timer);if(ctx)try{await ctx.close()}catch{}speakerContext=null;speakerBusy=false;if(navigator.audioSession)try{navigator.audioSession.type="auto"}catch{}refreshStart();$("speakerHeard").disabled=!speakerDone;}
-}
-$("speakerTest").onclick=testSpeaker;
-$("speakerHeard").onchange=()=>{speakerObservation=$("speakerHeard").value;$("speakerStatus").textContent=speakerObservation==="yes"?"Högtalaren hördes utan mikrofon. Fortsätt med AUTO.":speakerObservation==="no"?"Ingen hörbar ton. Kontrollera medieljud, ljudutgång och Safari.": "Högtalarobservation registrerad.";};
-
-function refreshLocalTest(message){
- $("heardReference").disabled=latestTest?.analysis?.mode!=="diagnostic";$("heardReference").value=latestTest?.analysis?.heardReference??"unknown";
- $("shareTest").disabled=$("downloadTest").disabled=$("eraseTest").disabled=!latestTest;
- $("testStatus").textContent=message||(latestTest?"Senaste test (v"+latestTest.appVersion+"): "+latestTest.timestamp+" · "+latestTest.analysis.mode:"Inget test sparat ännu.");
-}
-function saveLocalTest(record){
- if(!["diagnostic","pulse","sweep","carrier","chirp"].includes(record?.analysis?.mode)||record.analysis.source!=="live-browser-microphone")return;
- try{latestTest=makeTestDocument(record);const data=JSON.stringify(latestTest);if(data.length>30000)throw Error("Testfil för stor.");
-  try{localStorage.setItem(TEST_KEY,data);refreshLocalTest("Senaste test sparat lokalt: "+latestTest.timestamp);}
-  catch{refreshLocalTest("Test sparat i arbetsminnet. Webbläsaren tillåter inte beständig lagring; dela innan du stänger.");}
- }catch(e){refreshLocalTest("Kunde inte spara test: "+e.message);}
-}
-$("heardReference").onchange=()=>{if(latestTest?.analysis?.mode!=="diagnostic")return;const v=$("heardReference").value;if(!["unknown","yes","no","unsure"].includes(v))return;latestTest.analysis.heardReference=v;if(last?.captureId===latestTest.captureId){last.heardReference=v;const r=records.find(r=>r.analysis.captureId===last.captureId);if(r)r.analysis.heardReference=v;renderResult(last);}try{localStorage.setItem(TEST_KEY,JSON.stringify(latestTest));refreshLocalTest("Referensobservation sparad.");}catch{refreshLocalTest("Observation sparad i arbetsminnet; spara filen innan du stänger.");}};
-function testFile(){return new File([JSON.stringify(latestTest,null,2)],"scanit-"+latestTest.appVersion+"-"+latestTest.timestamp.replace(/[:.]/g,"-")+".json",{type:"application/json"});}
-$("downloadTest").onclick=()=>{if(latestTest){const f=testFile();download(f.name,f);}};
-$("shareTest").onclick=async()=>{if(!latestTest)return;const f=testFile();
- try{if(navigator.share&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});refreshLocalTest("Delningsmenyn avslutad. Kontrollera att filen skickades.");return;}}
- catch(e){if(e.name==="AbortError")return;}
- download(f.name,f);refreshLocalTest("Delning ej tillgänglig. JSON-fil sparas för bifogning.");
-};
-$("eraseTest").onclick=()=>{if(!window.confirm("Radera senaste lokala testfilen?"))return;try{localStorage.removeItem(TEST_KEY);}catch{refreshLocalTest("Lokal lagring kunde inte rensas.");return;}latestTest=null;refreshLocalTest();};
-try{const stored=JSON.parse(localStorage.getItem(TEST_KEY)||"null");if(stored?.schema==="scanit.bench-test.v2"&&stored.rawAudioIncluded===false&&stored.analysis?.mode&&Number.isFinite(Date.parse(stored.timestamp)))latestTest=stored;}catch{}
-refreshLocalTest();refreshStart();
-</script></html>
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1821">
+<title>ScanIt · Ljudlabb 1.4</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1821;--panel:#122633;--ink:#f3f9f8;--hint:#b3c9d3;--line:#304756;--accent:#8ad9ce;--warn:#ffd29b}
+*{box-sizing:border-box}
+body{margin:0 auto;padding:max(18px,env(safe-area-inset-top)) 16px max(36px,env(safe-area-inset-bottom));max-width:720px;color:var(--ink);background:var(--bg);font:16px/1.45 system-ui,-apple-system,sans-serif}
+header,.pair,.row{display:flex;align-items:center;gap:10px}
+header,.row{justify-content:space-between}
+a,.kicker,summary{color:var(--accent)}
+a{font-weight:600;text-underline-offset:4px}
+h1{font-size:clamp(29px,7vw,40px);letter-spacing:-.04em;margin:19px 0 0}
+h2{font-size:19px;letter-spacing:-.02em;margin:0 0 8px}
+p{margin:6px 0 12px}
+small,.muted,label,pre{color:var(--hint)}
+small,.muted{display:block;font-size:14px}
+.kicker{font-size:12px;letter-spacing:.1em;font-weight:700}
+section,main>details{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:17px;margin:14px 0}
+.notice{color:var(--warn);font-weight:600}
+label{display:block;margin:12px 0 6px;font-size:15px}
+.check{display:flex;align-items:flex-start;gap:12px;color:var(--ink);font-weight:500;cursor:pointer}
+input[type=checkbox]{min-width:22px;height:22px;accent-color:var(--accent);margin:1px 0}
+button,select,input[type=file],textarea{font:inherit;font-size:16px;color:var(--ink);max-width:100%;border:1px solid #486071;border-radius:12px;background:#10212c;width:100%;padding:12px 10px;margin:5px 0;min-height:48px}
+button{font-weight:650;cursor:pointer;line-height:1.3}
+select{white-space:nowrap;text-overflow:ellipsis}
+button.primary{color:#082128;background:var(--accent);border-color:transparent}
+button.danger{color:#ffc4b8}
+button:disabled,select:disabled{opacity:.5;cursor:default}
+button:not(:disabled):active{transform:translateY(1px)}
+:focus-visible{outline:3px solid #fcd49c;outline-offset:3px}
+.pair>*{flex:1;min-width:0}
+#status,#verdict{margin:10px 0 0;color:var(--accent);font-weight:600;white-space:pre-line}
+#status[data-error=true]{color:var(--warn)}
+summary{font-weight:600;cursor:pointer;padding:7px 0}
+details[open] summary{margin-bottom:6px}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.6 ui-monospace,monospace}
+canvas{display:block;width:100%;height:auto;background:var(--bg);border-radius:10px;margin:10px 0}
+[hidden]{display:none!important}
+hr{border:none;border-top:1px solid var(--line);margin:18px 0}
+progress{width:100%;accent-color:var(--accent);height:8px;margin-top:12px}
+@media(max-width:375px){.pair{flex-direction:column;gap:0}section,main>details{padding:13px}}
+</style>
+<script defer src="./acoustic-dsp.js?v=1.4"></script>
+<script defer src="./acoustic-lab.js?v=1.4"></script>
+</head>
+<body>
+<header><a href="./">‹ ScanIt</a><span class="kicker">LJUDLABB 1.4</span></header>
+<main>
+<h1>Testa ljudvägen</h1>
+<p class="muted">Kontrollera om mikrofonen fångar telefonens egna toner. Testet gäller föremål och ger inga medicinska resultat.</p>
+<noscript>Aktivera JavaScript för att köra ljudlabbet.</noscript>
+<section>
+<h2>1 · Förbered telefonen</h2>
+<p class="notice">Låg volym. Koppla bort hörlurar och Bluetooth-ljud.</p>
+<p class="muted">Lägg telefonen stilla mot en fri testyta med en kartong eller vägg framför. Håll den borta från kroppen, öron och djur. Avbryt vid obehag. Digital nivå anger inte ljudtryck.</p>
+<label class="check"><input id="ok" type="checkbox">Jag använder låg volym och testar mot ett föremål.</label>
+<button id="speakerTest" disabled>Spela två korta toner</button>
+<small id="speakerStatus" role="status">Först testas högtalaren utan mikrofon.</small>
+<label for="speakerHeard">Hörde du tonerna utan mikrofon?</label>
+<select id="speakerHeard" disabled><option value="unknown">Ej angivet</option><option value="yes">Ja</option><option value="no">Nej</option><option value="unsure">Osäker</option></select>
+</section>
+<section>
+<h2>2 · Spela in</h2>
+<label for="mode">Mätläge</label>
+<select id="mode">
+<option value="diagnostic">AUTO · 1, 3 och 14 kHz</option>
+<option value="chirp">40 svep · 16–20 kHz</option>
+<option value="carrier">Bärvåg · 21 kHz</option>
+<option value="sweep">Frekvenstest · 3–22 kHz</option>
+<option value="pulse">Pulsserie · 1–16 kHz</option>
+<option value="passive">Passiv · endast mikrofon</option>
+</select>
+<div id="routeChoice">
+<label for="outputRoute">Uppspelning med mikrofonen aktiv</label>
+<select id="outputRoute"><option value="media">A · separat WAV-spelare</option><option value="webaudio">B · Web Audio</option></select>
+</div>
+<small id="instructions"></small>
+<button class="primary" id="start" disabled>Starta mätningen</button>
+<button class="primary" id="playMedia" hidden disabled>Spela testet med mikrofonen aktiv</button>
+<button id="stop" class="danger" hidden disabled>Avbryt</button>
+<progress id="progress" max="1" value="0" hidden></progress>
+<p id="status" role="status" aria-live="polite">Startar ljudlabbet…</p>
+<small id="routeInfo"></small>
+</section>
+<section id="result" hidden>
+<h2>Resultat</h2>
+<p id="verdict"></p>
+<p id="plotLabel" class="muted"></p>
+<canvas id="plot" width="760" height="210" aria-label="Analys av den senaste ljudmätningen"></canvas>
+<div id="observation" hidden>
+<label for="heardReference">Hörde du 1 och 3 kHz under det här AUTO-testet?</label>
+<select id="heardReference" disabled><option value="unknown">Ej angivet</option><option value="yes">Ja</option><option value="no">Nej</option><option value="unsure">Osäker</option></select>
+</div>
+<p id="ab" class="muted"></p>
+<button id="otherRoute" hidden>Prova den andra metoden</button>
+<details><summary>Tekniska värden</summary><pre id="bandReport"></pre><pre id="report"></pre></details>
+<button id="copyLatest" disabled>Kopiera kort resultat</button>
+<button id="json" disabled>Spara analys · JSON</button>
+<button id="wav" disabled>Spara råljud · WAV</button>
+</section>
+<section>
+<h2 id="testHeading">Senaste sparade test</h2>
+<small id="testStatus" role="status">Ingen sparad testfil.</small>
+<div class="pair"><button id="downloadTest" disabled>Spara testfil</button><button id="shareTest" disabled>Dela testfil</button></div>
+<small>Tekniska testvärden sparas lokalt. Testfilen innehåller inget råljud. Spara filen och bifoga den i samma chatt för att undvika att öppna en ny.</small>
+<details id="oldTest" hidden><summary>Tidigare fil · skrivskyddad</summary><small id="previousLabel"></small>
+<button id="previousFile" disabled>Spara den tidigare filen</button></details>
+<button id="eraseTest" disabled>Radera sparat test</button>
+</section>
+<details id="comparisonPanel"><summary>Jämför fri yta med föremål</summary>
+<p>Välj 40 svep. Behåll volym och telefonläge. Gör först tre mätningar med fri yta, sedan tre med ett stillastående föremål.</p>
+<p id="comparisonHint" class="muted"></p>
+<button id="control" disabled>Lägg till kontroll</button>
+<button id="target" disabled>Lägg till föremål</button>
+<canvas id="diffPlot" width="760" height="210" aria-label="Skillnad mellan kontroll och föremål"></canvas>
+<small>Turkos visar kontroll och orange visar föremål. Tiden räknas relativt den starkaste signalen. Reflektioner och direktljud kan överlappa.</small>
+<pre id="diffReport"></pre>
+<button id="diffExport" disabled>Spara jämförelse</button><button id="reset">Nollställ jämförelse</button>
+</details>
+<details><summary>Filer och session</summary>
+<p id="bundleInfo"></p>
+<button id="copyAll" disabled>Kopiera session · kortformat</button>
+<button id="testBundle" disabled>Spara tester utan råljud</button>
+<p class="notice">Fullständig export innehåller ljud från alla mätningar i sessionen. Det kan omfatta privata samtal.</p>
+<button id="bundle" disabled>Spara hela sessionen med råljud</button>
+<button id="clearAll" class="danger" disabled>Rensa sessionen</button>
+<small>Upp till 12 mätningar i minnet. En separat testfil kan finnas kvar i webbläsaren. Ingen automatisk uppladdning.</small>
+</details>
+<textarea id="miniPreview" hidden readonly aria-label="Kort rapport"></textarea>
+<details><summary>Analysera WAV och testa algoritmen</summary>
+<p>Importera en lokal monofil i PCM16, 44–96 kHz, högst 8 MiB. Analysen söker en bärvåg vid 21 kHz och visar fasförändringar.</p>
+<a href="https://github.com/Phonotonos/Phonotonos/blob/main/DataExample/sample.wav" target="_blank" rel="noopener noreferrer">Phonotonos · forskarnas exempel</a>
+<label for="import">Välj inspelning</label><input id="import" type="file" accept=".wav,audio/wav">
+<hr>
+<p>Det tysta självtestet jämför syntetiska signaler med kända svar. Telefonens högtalare och mikrofon används inte.</p>
+<button id="selfTest">Kör tyst självtest</button><pre id="selfReport" role="status"></pre>
+</details>
+<p class="muted">Endast bänktest. Ljudlabbet kan inte mäta blodflöde, undersöka organ eller ge ett medicinskt besked.</p>
+</main></body></html>

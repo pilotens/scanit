@@ -1,4 +1,4 @@
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
+import { Alert, Platform, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { AppButton } from '@/components/AppButton';
 import { Card } from '@/components/Card';
@@ -18,6 +18,12 @@ export default function SettingsScreen() {
   } = useAppState();
 
   const confirmClear = () => {
+    if (Platform.OS === 'web') {
+      if (window.confirm('Rensa ScanIts lokala rörelsehistorik, sparade ljudtest, demodata och inställningar i den här webbläsaren? Nedladdade filer och öppna ljudsessioner i andra flikar finns kvar.')) {
+        void clearLocalData().then(()=>window.alert('Sparade ScanIt-data har rensats.')).catch(()=>window.alert('Rensningen kunde inte slutföras. Kontrollera webbplatsens lagring.'));
+      }
+      return;
+    }
     Alert.alert(
       'Rensa lokal data?',
       'Alla lokalt sparade skanningar och inställningar tas bort från den här enheten.',
@@ -27,7 +33,7 @@ export default function SettingsScreen() {
           text: 'Rensa',
           style: 'destructive',
           onPress: () => {
-            void clearLocalData();
+            void clearLocalData().catch(()=>Alert.alert('Rensningen kunde inte slutföras.'));
           },
         },
       ],
@@ -57,14 +63,14 @@ export default function SettingsScreen() {
         <Text style={styles.storageLabel}>{storage.label}</Text>
         <Text style={styles.body}>{storage.description}</Text>
         <View style={styles.storageFacts}>
-          <Text style={styles.fact}>Beständig: {storage.isPersistent ? 'Ja' : 'Nej'}</Text>
-          <Text style={styles.fact}>Krypterad: {storage.isEncrypted ? 'Ja' : 'Nej'}</Text>
+          <Text style={styles.fact}>Demohistorik sparas beständigt · {storage.isPersistent ? 'Ja' : 'Nej'}</Text>
+          <Text style={styles.fact}>Demohistorik krypterad · {storage.isEncrypted ? 'Ja' : 'Nej'}</Text>
           <Text style={styles.fact}>
             Status: {persistenceStatus === 'loading' ? 'Läser in' : persistenceStatus === 'ready' ? 'Redo' : 'Fel'}
           </Text>
         </View>
         {persistenceError ? <Text style={styles.error}>{persistenceError}</Text> : null}
-        <AppButton label="Rensa lokal historik" onPress={confirmClear} secondary disabled={!isHydrated} />
+        <AppButton label="Rensa sparade data" onPress={confirmClear} secondary disabled={!isHydrated} />
       </Card>
 
       <Card>

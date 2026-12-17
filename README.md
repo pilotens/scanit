@@ -2,7 +2,18 @@
 
 ScanIt is an early mobile research platform for developing spatially tracked multimodal body imaging with ultrasound, microwave/RF, motion sensing, and explicit measurement provenance.
 
-The current repository contains a runnable **Expo/React Native prototype** with simulated sensor data. It does not diagnose, predict, or exclude myocardial infarction or any other medical condition.
+The current repository contains a runnable **Expo/React Native prototype**, a web acoustic bench and a separate iOS bench. Motion, microphone and camera experiments use actual phone sensor input when the user grants access. Wearable, RF and imaging demonstrations use simulated values. It does not diagnose, predict, or exclude myocardial infarction or any other medical condition.
+
+
+## Acoustic bench 1.4
+
+[Web lab](https://pilotens.github.io/scanit/acoustic-mvp.html?v=1.4) · [Test protocol](docs/acoustic-bench.md) · [Native iOS](native-bench/README.md)
+
+Use a quiet desk with a stationary object at low system volume, away from ears, bodies and animals. Disconnect external audio. No headphones. Stop on discomfort. Digital level is not a calibrated sound pressure level. Do not use for medical decisions.
+
+Open the lab from the dashboard. The silent self-check exercises the detector without opening a microphone. The two AUTO methods then use a separate WAV player or Web Audio. Both use the same coded signal. A browser playback event confirms a software event only. A 14 kHz candidate is a detected tone, not an isolated echo. The web app cannot identify the physical speaker with certainty.
+
+The normal test export contains technical values only. The session export and WAV include raw microphone sound. Keep those files private. No automatic uploads or GitHub credentials are used by the lab.
 
 ## Current mobile scope
 
@@ -11,7 +22,8 @@ The current repository contains a runnable **Expo/React Native prototype** with 
 - Modular interfaces for wearable and RF sensor providers
 - Simulated fusion of ECG/PPG/SpO₂-style data and RF observations
 - Scan history, sensor inventory, research settings, and safety wording
-- Multimodal imaging contracts for ultrasound, microwave, UWB/mmWave, pose tracking, voxels, confidence, and provenance\n- Deterministic evidence-grid reconstruction baseline and synthetic chest-sweep generator
+- Multimodal imaging contracts for ultrasound, microwave, UWB/mmWave, pose tracking, voxels, confidence, and provenance
+- Deterministic evidence-grid reconstruction baseline and synthetic chest-sweep generator
 
 ## Technology
 
@@ -42,7 +54,7 @@ npm run mvp:check
 
 ## Important boundaries
 
-- All measurements in this version are simulated.
+- Wearable, RF and imaging dashboard values are simulated. The sensor labs label their inputs separately.
 - RF visualizations represent relative signal response, not verified anatomy.
 - The LLM layer is not implemented as a raw biosignal classifier.
 - Future medical claims require clinical validation and regulatory assessment.
@@ -51,7 +63,8 @@ npm run mvp:check
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Data model](docs/DATA_MODEL.md)
-- [Roadmap](docs/ROADMAP.md)\n- [Multimodal imaging architecture](docs/IMAGING_ARCHITECTURE.md)
+- [Roadmap](docs/ROADMAP.md)
+- [Multimodal imaging architecture](docs/IMAGING_ARCHITECTURE.md)
 - [Hardware handoff](docs/HARDWARE_HANDOFF.md)
 
 ## iPhone 15 Pro Max — Expo Go phone-only mode

@@ -5,13 +5,13 @@ import { Screen } from '@/components/Screen';
 import { StatusPill } from '@/components/StatusPill';
 import { colors, spacing } from '@/constants/theme';
 import { useAppState } from '@/state/AppProvider';
-import { formatDateTime, formatPercent } from '@/utils/format';
+import { formatDateTime } from '@/utils/format';
 
 export default function HistoryScreen() {
   const { sessions } = useAppState();
 
   return (
-    <Screen title="Historik" subtitle="Tidigare skanningar och förändringar från baslinjen">
+    <Screen title="Historik" subtitle="Simulerade skanningar. Dina verkliga mätningar finns i respektive mätvy.">
       {sessions.map((session) => (
         <Card key={session.id}>
           <View style={styles.header}>
@@ -24,12 +24,8 @@ export default function HistoryScreen() {
           <Text style={styles.summary}>{session.assessment.summary}</Text>
           <View style={styles.metrics}>
             <View style={styles.metric}>
-              <Text style={styles.metricLabel}>Indikationspoäng</Text>
+              <Text style={styles.metricLabel}>Demopoäng</Text>
               <Text style={styles.metricValue}>{session.assessment.score}/100</Text>
-            </View>
-            <View style={styles.metric}>
-              <Text style={styles.metricLabel}>Konfidens</Text>
-              <Text style={styles.metricValue}>{formatPercent(session.assessment.confidence)}</Text>
             </View>
             <View style={styles.metric}>
               <Text style={styles.metricLabel}>RF-positioner</Text>

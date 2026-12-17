@@ -15,6 +15,8 @@ export function analyzeBreathing(points: BreathingPoint[]): BreathingReport {
   const fail = (explanation:string, candidateBreaths=0):BreathingReport=>({ ...base, breathsPerMinute:null, quality:'insufficient', explanation, candidateBreaths });
   if(durationSeconds<25 || points.length<50) return fail('För kort ljudregistrering. Försök mäta i minst 30 sekunder.');
   const dt=durationSeconds/(points.length-1);
+  if(points.some((p,i)=>!Number.isFinite(p.amplitude)||!Number.isFinite(p.t)||p.amplitude<0||
+    (i>0&&(p.t<=points[i-1]!.t||p.t-points[i-1]!.t>500)))) return fail('Avbrott i ljudmätningen. Gör om mätningen.');
   if(dt>0.25) return fail('Ljudsamplingen var för ojämn för att analysera andningsmönster.');
   const smoothed=envelope.map((_,i)=>{
     const radius=Math.max(1,Math.round(0.5/dt));let sum=0,n=0;
@@ -27,15 +29,15 @@ export function analyzeBreathing(points: BreathingPoint[]): BreathingReport {
   if(p80-p20<0.003) return fail('För lite variation i ljudet för att särskilja andetag från bakgrundsljud.');
   const threshold=p20+(p80-p20)*0.55;
   const peaks:number[]=[];
-  const minGap=Math.round(1.8/dt);
+  const minGapMs=1800;
   for(let i=1;i<smoothed.length-1;i++){
     if(smoothed[i]!<threshold || smoothed[i]!<smoothed[i-1]! || smoothed[i]!<=smoothed[i+1]!)continue;
-    if(peaks.length && i-peaks[peaks.length-1]!<minGap){
+    if(peaks.length && points[i]!.t-points[peaks[peaks.length-1]!]!.t<minGapMs){
       if(smoothed[i]!>smoothed[peaks[peaks.length-1]!]!)peaks[peaks.length-1]=i;
     }else peaks.push(i);
   }
   if(peaks.length<5) return fail('För få tydliga andningsljud. Prova en tystare miljö och håll mikrofonen nära mun eller näsa.',peaks.length);
-  const gaps=peaks.slice(1).map((p,i)=>(p-peaks[i]!)*dt);
+  const gaps=peaks.slice(1).map((p,i)=>(points[p]!.t-points[peaks[i]!]!.t)/1000);
   const sortedGaps=[...gaps].sort((a,b)=>a-b);
   const median=sortedGaps[Math.floor(sortedGaps.length/2)]!;
   const outliers=gaps.filter(x=>Math.abs(x-median)>median*.35).length;

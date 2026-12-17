@@ -1,0 +1,78 @@
+{
+  "schema": "scanit.rf.release-gates.v1",
+  "scope": "Non-human phantom research only. This record cannot authorize human or clinical use.",
+  "gates": [
+    {
+      "id": "geometry-2d",
+      "status": "failed",
+      "evidence": "Harmonic cross-solver geometry development cases fail the 80% Dice target.",
+      "command": "test:vascular-geometry-acceptance"
+    },
+    {
+      "id": "geometry-3d-homogeneous",
+      "status": "failed",
+      "evidence": "Off-grid and sphere shape accuracy remain below acceptance.",
+      "command": "test:vascular-volume-acceptance"
+    },
+    {
+      "id": "geometry-3d-heterogeneous",
+      "status": "failed",
+      "evidence": "Common-lattice Dice below 0.8; wrong position in noisy case.",
+      "command": "test:vascular-tissue-volume-acceptance"
+    },
+    {
+      "id": "polarization-geometry",
+      "status": "failed",
+      "evidence": "Increased information metric did not establish geometry.",
+      "command": "test:vascular-polarized-acceptance"
+    },
+    {
+      "id": "shape-model-mismatch",
+      "status": "failed",
+      "evidence": "Sphere prior accepts wrong elongated geometry.",
+      "command": "test:vascular-shape-acceptance"
+    },
+    {
+      "id": "component-geometry",
+      "status": "failed",
+      "evidence": "Elongated and separated masks fail Dice; full topology unverified.",
+      "command": "test:vascular-connected-acceptance"
+    },
+    {
+      "id": "adaptive-geometry-noise",
+      "status": "failed",
+      "evidence": "Four-voxel two-region noiseless development case passes; irregular case Dice .6 despite good full-wave residual, noise .001/.003 reference RMS reduces Dice to .5/0.",
+      "command": "test:vascular-adaptive-acceptance"
+    },
+    {
+      "id": "full-exact-inversion",
+      "status": "incomplete",
+      "evidence": "Exact Jv integrated for up to four fixed regions and automatic single/pair seeds; automatic weaker target missed (Dice .5), rejected by validation. Full-volume exact inverse incomplete."
+    },
+    {
+      "id": "external-3d-numerical-benchmark",
+      "status": "not-run",
+      "evidence": "No independent external 3D Maxwell benchmark, mesh/time convergence and boundary validation."
+    },
+    {
+      "id": "hardware-calibration",
+      "status": "not-run",
+      "evidence": "No real instrument acquisition, antenna characterization or calibrated measured library."
+    },
+    {
+      "id": "blind-physical-phantom",
+      "status": "not-run",
+      "evidence": "No independent blinded non-human phantom measurements or metrological uncertainty budget."
+    },
+    {
+      "id": "native-device",
+      "status": "not-run",
+      "evidence": "Native hardware and performance testing not established."
+    },
+    {
+      "id": "human-exposure-regulatory-clinical",
+      "status": "not-run",
+      "evidence": "No human exposure engineering review, regulatory clearance or clinical evidence. No human use."
+    }
+  ]
+}

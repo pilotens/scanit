@@ -1,0 +1,11 @@
+export type Scenario = 'straight'|'wide'|'branch'|'deep'|'none';
+export type Observation = {tx:number;rx:number;f:number;mr:number;mi:number;dr:number;di:number};
+export type MaskCell = {x:number;z:number;mask:boolean};
+export type GeometryCell = MaskCell & {mean:number;pulse:number};
+export type GeometryResult = {cells:GeometryCell[];quality:number;pulseQuality:number;detected:boolean;peak:number;pulsePeak:number;channels:number};
+export type Assessment = {dice:number|null;area:number;truthArea:number;bounds:{minZ:number;maxZ:number;minX:number;maxX:number}|null;tp:number;fp:number;fn:number;endpoints:{x:number;z:number;covered:boolean}[]};
+export function simulate(name:Scenario,noise:number,seed:number,mismatch:number):Observation[];
+export function recover(obs:Observation[],iterations?:number):GeometryResult;
+export function assess(name:Scenario,result:GeometryResult):Assessment;
+export function thickness(result:GeometryResult,x:number,z:number):number|null;
+export function truthCells(name:Scenario):MaskCell[];

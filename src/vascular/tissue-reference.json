@@ -1,0 +1,76 @@
+{
+  "schema": "scanit.tissue-reference.v1",
+  "frequencyGHz": 2.4,
+  "source": {
+    "title": "Penetrating Barriers: Noncontact Measurement of Vital Bio Signs Using Radio Frequency Technology",
+    "year": 2024,
+    "doi": "10.3390/s24175784",
+    "table": 1,
+    "url": "https://www.mdpi.com/1424-8220/24/17/5784",
+    "license": "CC BY 4.0",
+    "note": "Values fitted to literature using a multi-pole Debye model; single-frequency reference, not individual patient measurements."
+  },
+  "furtherSource": "https://itis.swiss/virtual-population/tissue-properties/database/dielectric-properties",
+  "limitations": [
+    "No frequency dispersion coefficients in this snapshot.",
+    "Not a broadband FDTD material model; not wired into the current solver.",
+    "No anatomical geometry or validation."
+  ],
+  "materials": [
+    {
+      "name": "Skin dry",
+      "relativePermittivity": 37.961,
+      "conductivitySm": 1.45
+    },
+    {
+      "name": "Fat",
+      "relativePermittivity": 5.293,
+      "conductivitySm": 0.101
+    },
+    {
+      "name": "Muscle",
+      "relativePermittivity": 52.995,
+      "conductivitySm": 1.713
+    },
+    {
+      "name": "Blood",
+      "relativePermittivity": 58.524,
+      "conductivitySm": 2.503
+    },
+    {
+      "name": "Aorta",
+      "relativePermittivity": 42.659,
+      "conductivitySm": 1.417
+    },
+    {
+      "name": "Bone cortical",
+      "relativePermittivity": 11.428,
+      "conductivitySm": 0.374
+    },
+    {
+      "name": "Lung inflated",
+      "relativePermittivity": 20.507,
+      "conductivitySm": 0.798
+    },
+    {
+      "name": "Lung deflated",
+      "relativePermittivity": 48.339,
+      "conductivitySm": 1.648
+    },
+    {
+      "name": "Heart",
+      "relativePermittivity": 55.023,
+      "conductivitySm": 2.214
+    },
+    {
+      "name": "Liver",
+      "relativePermittivity": 43.197,
+      "conductivitySm": 1.674
+    },
+    {
+      "name": "Kidney",
+      "relativePermittivity": 53.078,
+      "conductivitySm": 2.396
+    }
+  ]
+}

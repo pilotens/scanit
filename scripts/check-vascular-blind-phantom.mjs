@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {mkdtempSync,readFileSync,writeFileSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {spawnSync} from 'node:child_process';
+import {runBlindBatch,scoreBlindBatch} from '../src/vascular/blind-phantom.js';
+import {calibrationFixture} from '../src/vascular/calibrated-inverse.js';
+const dir=mkdtempSync(join(tmpdir(),'scanit-phantom-'));
+try{
+ const batch=join(dir,'batch.json'),truth=join(dir,'truth.json'),pred=join(dir,'predictions.json'),score=join(dir,'score.json');
+ const run=(...args)=>spawnSync(process.execPath,['scripts/phantom-blind.mjs',...args],{encoding:'utf8',timeout:120000});
+ assert.equal(run('fixture',batch,truth).status,0);
+ const p=run('predict',batch,pred);assert.equal(p.status,0,p.stderr);
+ const {predictionSha256}=JSON.parse(p.stdout);
+ assert.match(predictionSha256,/^[a-f0-9]{64}$/);
+ assert.notEqual(run('predict',batch,pred).status,0);
+ assert.notEqual(run('score',pred,'0'.repeat(64),truth,score).status,0);
+ assert.equal(run('score',pred,predictionSha256,truth,score).status,0);
+ const r=JSON.parse(readFileSync(score,'utf8'));assert.equal(r.source,'synthetic');assert.equal(r.passed,4);assert.equal(r.total,4);
+ assert.equal(r.cases[0].pointF1,1);assert.equal(r.cases[1].matched,2);assert.equal(r.cases[2].status,'abstain');
+ const prediction=JSON.parse(readFileSync(pred,'utf8')),t=JSON.parse(readFileSync(truth,'utf8'));
+ const wrong=structuredClone(prediction);wrong.cases[0].points=[{x:100,y:100,z:100,value:1}];
+ assert.equal(scoreBlindBatch(wrong,t).allCasesPass,false);
+ const invalid=structuredClone(prediction);invalid.cases[2].status='invalid';
+ assert.equal(scoreBlindBatch(invalid,t).cases[2].pass,false);
+ assert.throws(()=>scoreBlindBatch(prediction,{...t,frame:'wrong'}));
+ const withTruth=JSON.parse(readFileSync(batch,'utf8'));withTruth.cases[0].truth=[];
+ assert.throws(()=>runBlindBatch(withTruth));
+ const fixture=calibrationFixture('target');
+ const badPrediction=runBlindBatch({schema:'scanit.rf.blind-batch.v1',library:fixture.library,criteria:{pointThreshold:.5,maxErrorMm:4,minPointF1:.8},cases:[{id:'a',scan:{...fixture.scan,calibration:{...fixture.scan.calibration,id:'wrong'}}}]});
+ assert.equal(badPrediction.cases[0].status,'invalid');
+ writeFileSync(pred,readFileSync(pred,'utf8')+' ');
+ assert.notEqual(run('score',pred,predictionSha256,truth,join(dir,'tampered.json')).status,0);
+ console.log('PASS synthetic file protocol, frozen digest, invalid and wrong localization controls. Not actual blinded or physical validation.');
+}finally{rmSync(dir,{recursive:true,force:true});}

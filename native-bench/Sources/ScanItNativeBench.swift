@@ -17,13 +17,19 @@ struct DeviceReport: Encodable {
 @MainActor final class BenchController: NSObject, ObservableObject, AVAudioPlayerDelegate {
     private var confirmedEnd = false
     private var recordingActive: Bool { recorder != nil }
-    func audioPlayerDidFinishPlaying(_ source: AVAudioPlayer, successfully flag: Bool) {
-        guard source === player else { return }
-        confirmedEnd = flag
-        if !flag { stop() }
+    private(set) var permissionPending = false
+    nonisolated func audioPlayerDidFinishPlaying(_ source: AVAudioPlayer, successfully flag: Bool) {
+        notePlayback(ObjectIdentifier(source), success:flag)
     }
-    func audioPlayerDecodeErrorDidOccur(_ source: AVAudioPlayer, error: Error?) {
-        if source === player { stop() }
+    nonisolated func audioPlayerDecodeErrorDidOccur(_ source: AVAudioPlayer, error: Error?) {
+        notePlayback(ObjectIdentifier(source), success:false)
+    }
+    private nonisolated func notePlayback(_ identity: ObjectIdentifier, success: Bool) {
+        Task { @MainActor [weak self] in
+            guard let self, let playing = self.player, ObjectIdentifier(playing) == identity else { return }
+            self.confirmedEnd = success
+            if !success { self.stop() }
+        }
     }
     func checkRoute() {
         if recordingActive && !safeRoute { stop() }
@@ -49,7 +55,15 @@ struct DeviceReport: Encodable {
         let id = UUID(); activeID = id
         task = Task {
             do {
-                guard await AVAudioApplication.requestRecordPermission() else { throw BenchError.permission }
+                permissionPending = true
+                let allowed = await AVAudioApplication.requestRecordPermission()
+                permissionPending = false
+                guard allowed else { throw BenchError.permission }
+                // A first-use permission sheet can dismiss shortly after its callback.
+                for _ in 0..<20 {
+                    if UIApplication.shared.applicationState != .inactive { break }
+                    try await Task.sleep(nanoseconds:50_000_000)
+                }
                 try Task.checkCancellation()
                 guard UIApplication.shared.applicationState == .active else { throw CancellationError() }
                 try audio.setCategory(.playAndRecord,mode:measurement ? .measurement : .default,options:[.defaultToSpeaker])
@@ -154,7 +168,7 @@ struct BenchView: View {
                     Button("Radera resultat",role:.destructive) { model.clearReport() }
                 }
             }.navigationTitle("ScanIt Ljudlabb 1.4")
-        }.onChange(of:scenePhase) { _,phase in if (phase == .background || (phase == .inactive && model.status != "Begär mikrofonåtkomst")) && model.busy { model.stop() } }
+        }.onChange(of:scenePhase) { _,phase in if (phase == .background || (phase == .inactive && !model.permissionPending)) && model.busy { model.stop() } }
         .onReceive(NotificationCenter.default.publisher(for:AVAudioSession.interruptionNotification)) { _ in if model.busy { model.stop() } }
         .onReceive(NotificationCenter.default.publisher(for:AVAudioSession.routeChangeNotification)) { note in
             model.checkRoute()
